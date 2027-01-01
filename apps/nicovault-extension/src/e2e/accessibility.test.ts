@@ -29,7 +29,7 @@ layer(allowedExtension, { buildPerTest: true, excludeTestServices: true })("the 
     Effect.fn(function* accessible() {
       const page = yield* judgedView;
       const view = yield* problemsOf(page);
-      yield* press(page, "＋ AI で判定する条件");
+      yield* press(page, "＋ AI で選ぶ条件");
       const dialog = yield* problemsOf(page);
       yield* steps([act(() => page.keyboard.press("Escape")), choose(page, "すべての動画")]);
       yield* act(() => page.emulateMedia({ colorScheme: "dark" }));

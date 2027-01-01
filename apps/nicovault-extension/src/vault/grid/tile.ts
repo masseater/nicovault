@@ -1,23 +1,19 @@
+import { EXCLUDED } from "@nicovault/schema";
 import type { PredicateSpec } from "@nicovault/schema";
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 
 import { addRow, clockText, DAY_FORMAT, rooted } from "#/vault/conditions/index.ts";
+import { isManual } from "#/vault/data/index.ts";
 import type { ViewEntry } from "#/vault/data/index.ts";
-import { Icon, IconButton, pressed } from "#/vault/parts/index.ts";
+import { IconButton } from "#/vault/parts/index.ts";
 import { percent } from "#/vault/semantic/index.ts";
 import type { Content, PageHtml, Showing } from "#/vault/state/index.ts";
-import { ALL_VIDEOS, PageMessage } from "#/vault/state/index.ts";
+import { ALL_VIDEOS, PageMessage, evaluable } from "#/vault/state/index.ts";
 
 type Box = ReturnType<PageHtml["div"]["attr"]>;
 
 /** @hime5 extension.tile.tile-source */
 type TileSource = Readonly<{ showed: Showing; entry: ViewEntry; isPending: boolean }>;
-
-/** @hime5 extension.tile.decisions */
-const DECISIONS = {
-  pin: { icon: "pin", label: "ピン留め" },
-  exclude: { icon: "block", label: "このビューから除外" },
-} as const;
 
 /** @hime5 extension.tile.score-digits */
 const SCORE_DIGITS = 1;
@@ -33,12 +29,13 @@ const Thumbnail = (html: PageHtml, { video }: ViewEntry): Box => {
     decoding: "async",
     referrerpolicy: "no-referrer",
   });
-  const isShown = !video.isDeletedOnRemote && pipe(video.thumbnailUrl, Str.startsWith("https://"));
+  const isShown = pipe(video.thumbnailUrl, Str.startsWith("https://"));
   return html.div
     .class("thumbnail")
     .children(
-      html.span.class("thumbnail-gone").children("削除済み"),
+      html.span.class("thumbnail-missing").children("画像なし"),
       isShown && picture,
+      video.isDeletedOnRemote && html.span.class("thumbnail-gone").children("削除・非公開"),
       html.span.class("duration").children(clockText(video.durationSec)),
     );
 };
@@ -109,41 +106,49 @@ const Answers = (html: PageHtml, { entry, isPending, showed }: TileSource): Box 
   );
 };
 
-const DecisionButton = (
-  html: PageHtml,
-  { entry, showed }: TileSource,
-  decision: "pin" | "exclude",
-): Content => {
-  const { viewId } = showed.view;
-  const { videoId } = entry.video;
-  const isChosen = pipe(
-    showed.snapshot.overrides,
-    Arr.some(
-      (known) =>
-        known.viewId === viewId && known.videoId === videoId && known.decision === decision,
-    ),
-  );
-  const { icon, label } = DECISIONS[decision];
+const takeOut = ({ entry, showed }: TileSource): typeof PageMessage.Type => {
+  const { view } = showed;
   const next = pipe(
-    Option.some(decision),
-    Option.filter(() => !isChosen),
-    Option.getOrElse(() => "none" as const),
+    Option.some("none" as const),
+    Option.filter(() => isManual(evaluable(view))),
+    Option.getOrElse(() => "exclude" as const),
   );
-  return IconButton({
-    html,
-    icon,
-    label,
-    onPress: PageMessage.ToggledOverride({ viewId, videoId, decision: next }),
-  }).attr("aria-pressed", pressed(isChosen));
+  return PageMessage.ToggledOverride({
+    viewId: view.viewId,
+    videoId: entry.video.videoId,
+    decision: next,
+  });
+};
+
+const OutButtons = (html: PageHtml, source: TileSource): readonly Content[] => {
+  const { entry, showed } = source;
+  const { model, view } = showed;
+  if (view.viewId === ALL_VIDEOS.viewId) {
+    return [];
+  }
+  if (model.tab === EXCLUDED) {
+    const { viewId } = view;
+    const { videoId } = entry.video;
+    const putBack = PageMessage.ToggledOverride({ viewId, videoId, decision: "none" });
+    return [IconButton({ html, icon: "undo", label: "このビューに戻す", onPress: putBack })];
+  }
+  return [
+    IconButton({ html, icon: "remove", label: "このビューから外す", onPress: takeOut(source) }),
+  ];
 };
 
 const Buttons = (html: PageHtml, source: TileSource): Box => {
-  const { entry, showed } = source;
-  const { title, videoId } = entry.video;
-  const isOwn = showed.view.viewId !== ALL_VIDEOS.viewId;
+  const { title, videoId } = source.entry.video;
   return html.div.class("tile-buttons").children(
-    isOwn && DecisionButton(html, source, "pin"),
-    isOwn && DecisionButton(html, source, "exclude"),
+    IconButton({
+      html,
+      icon: "addToView",
+      label: "ビューに追加",
+      onPress: PageMessage.ChoseVideo({ video: { videoId, title } }),
+    })
+      .class("tile-add")
+      .children(html.span("ビューに追加")),
+    ...OutButtons(html, source),
     IconButton({
       html,
       icon: "trash",
@@ -158,12 +163,13 @@ export const Tile = (
   html: PageHtml,
   source: TileSource,
 ): ReturnType<PageHtml["article"]["attr"]> => {
-  const { entry } = source;
+  const { entry, showed } = source;
   const { video } = entry;
+  const isByHand = entry.pinned && !isManual(evaluable(showed.view));
   const href = `https://www.nicovideo.jp/watch/${video.videoId}`;
   const added = `${video.ownerName ?? "投稿者不明"}・${DAY_FORMAT.format(entry.registeredAt)}`;
   return html.article
-    .class("tile", entry.pinned && "tile-pinned")
+    .class("tile")
     .key(video.videoId)
     .attr("aria-label", video.title)
     .children(
@@ -171,8 +177,10 @@ export const Tile = (
       html.a
         .class("tile-title")
         .attrs({ href, target: "_blank", rel: "noreferrer", title: video.title })
-        .children(entry.pinned && Icon(html, "pin"), video.title),
-      html.p.class("tile-owner").children(added),
+        .children(video.title),
+      html.p
+        .class("tile-owner")
+        .children(isByHand && html.span.class("by-hand").children("手動"), added),
       Tags(html, source),
       html.div.class("tile-foot").children(Answers(html, source), Buttons(html, source)),
     );

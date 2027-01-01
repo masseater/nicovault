@@ -1,5 +1,5 @@
 export { VaultBackup } from "./backup-schema.ts";
-export { ContentRequest, ContentResponse } from "./content-rpc.ts";
+export { ContentRequest, ContentResponse, ViewChoice } from "./content-rpc.ts";
 export {
   DateVideoField,
   DeterministicExpr,

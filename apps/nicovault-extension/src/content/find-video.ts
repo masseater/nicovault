@@ -5,7 +5,10 @@ import { Option, Schema, pipe } from "effect";
 const WATCH_PATH = /^\/watch\/(?<videoId>[a-z]*\d+)/u;
 
 /** @hime5 extension.find-video.list-path */
-const LIST_PATH = /^\/(?:search|tag|ranking|user|series)(?:\/|$)/u;
+const LIST_PATH = /^\/(?:search|tag|ranking|user|my|series)(?:\/|$)/u;
+
+/** @hime5 extension.find-video.mylist-path */
+const MYLIST_PATH = /^\/(?:my|user\/\d+)\/mylist(?:\/|$)/u;
 
 export const videoIn = (address: string): Option.Option<string> =>
   pipe(
@@ -16,3 +19,6 @@ export const videoIn = (address: string): Option.Option<string> =>
   );
 
 export const isListPage = (address: string): boolean => LIST_PATH.test(new URL(address).pathname);
+
+export const isMylistPage = (address: string): boolean =>
+  MYLIST_PATH.test(new URL(address).pathname);

@@ -5,10 +5,17 @@ import { Array as Arr, pipe } from "effect";
 import { Mount } from "effect/ui";
 import { HtmlMount } from "effect/ui/html";
 
+import { isManual } from "#/vault/data/index.ts";
 import type { ViewEntry } from "#/vault/data/index.ts";
 import { TextButton, pressed } from "#/vault/parts/index.ts";
 import type { Content, PageHtml, Showing } from "#/vault/state/index.ts";
-import { PageMessage, entriesIn, handExcluded } from "#/vault/state/index.ts";
+import {
+  ALL_VIDEOS,
+  PageMessage,
+  entriesIn,
+  evaluable,
+  handExcluded,
+} from "#/vault/state/index.ts";
 
 import { Tile } from "./tile.ts";
 
@@ -33,24 +40,26 @@ type Bucket = Exclude<typeof ViewBucket.Type, "rejected">;
 
 /** @hime5 extension.video-grid.tab-names */
 const TAB_NAMES = {
-  [MATCHED]: "採用",
+  [MATCHED]: "動画",
   [GRAY_ZONE]: "要確認",
   [PENDING]: "未判定",
-  [EXCLUDED]: "手動で除外",
+  [EXCLUDED]: "外した",
 } as const;
 
+const asksModel = ({ view }: Showing): boolean => Arr.isReadonlyArrayNonEmpty(view.semantic);
+
 const tabsOf = (showed: Showing): readonly Readonly<{ value: Bucket; count: number }>[] => {
-  const { result } = showed;
-  const excluded = handExcluded(showed).length;
-  return [
-    { value: MATCHED, count: result[MATCHED].length },
-    { value: GRAY_ZONE, count: result[GRAY_ZONE].length },
-    { value: PENDING, count: result[PENDING].length },
-    ...pipe(
-      Arr.of({ value: EXCLUDED, count: excluded }),
-      Arr.filter(({ count }) => count > NONE || showed.model.tab === EXCLUDED),
-    ),
-  ];
+  const { model, result } = showed;
+  const counts = [
+    { value: MATCHED, count: result[MATCHED].length, isShown: true },
+    { value: GRAY_ZONE, count: result[GRAY_ZONE].length, isShown: asksModel(showed) },
+    { value: PENDING, count: result[PENDING].length, isShown: asksModel(showed) },
+    { value: EXCLUDED, count: handExcluded(showed).length, isShown: false },
+  ] as const;
+  return pipe(
+    counts,
+    Arr.filter(({ count, isShown, value }) => isShown || count > NONE || model.tab === value),
+  );
 };
 
 const Tabs = (html: PageHtml, showed: Showing): Box => {
@@ -81,7 +90,18 @@ const PendingSwitch = (html: PageHtml, { model }: Showing): Content =>
       "未判定の動画も一覧に出す",
     );
 
-const Empty = (html: PageHtml, { snapshot }: Showing): Box => {
+const Empty = (html: PageHtml, { snapshot, view }: Showing): Box => {
+  if (Arr.isReadonlyArrayNonEmpty(snapshot.videos) && isManual(evaluable(view))) {
+    return html.div.class("empty").children(
+      html.p("このビューに動画はまだありません"),
+      TextButton({
+        html,
+        label: "すべての動画から選ぶ",
+        tone: "strong",
+        onPress: PageMessage.ChoseView({ viewId: ALL_VIDEOS.viewId }),
+      }),
+    );
+  }
   if (Arr.isReadonlyArrayNonEmpty(snapshot.videos)) {
     return html.div.class("empty").children(html.p("当てはまる動画はありません"));
   }
@@ -160,7 +180,9 @@ export const VideoGrid = (
     .class("grid-pane")
     .attr("aria-label", showed.view.name)
     .children(
-      html.div.class("grid-bar").children(Tabs(html, showed), PendingSwitch(html, showed)),
+      html.div
+        .class("grid-bar")
+        .children(Tabs(html, showed), asksModel(showed) && PendingSwitch(html, showed)),
       html.div.class("grid-measure").onMount(measured),
       Arr.match(entries, {
         onEmpty: () => Empty(html, showed),

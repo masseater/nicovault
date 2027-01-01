@@ -79,6 +79,11 @@ const MoveButtons = (html: PageHtml, { snapshot, view }: Showing): readonly Cont
 const OwnActions = (html: PageHtml, showed: Showing): readonly Content[] => {
   const { snapshot, view } = showed;
   const { name, viewId } = view;
+  const videoIds = pipe(
+    snapshot.overrides,
+    Arr.filter((known) => known.viewId === viewId && known.decision === "pin"),
+    Arr.map(({ videoId }) => videoId),
+  );
   const copied = {
     ...evaluable(view),
     name: `${name}のコピー`,
@@ -90,7 +95,7 @@ const OwnActions = (html: PageHtml, showed: Showing): readonly Content[] => {
       html,
       icon: "copy",
       label: "ビューを複製",
-      onPress: PageMessage.RequestedView({ view: copied }),
+      onPress: PageMessage.RequestedView({ view: copied, videoIds }),
     }),
     IconButton({
       html,
@@ -123,7 +128,7 @@ const TitleLine = (html: PageHtml, showed: Showing): Box => {
         TextButton({
           html,
           label: "ビューとして保存",
-          onPress: PageMessage.RequestedView({ view: wanted }),
+          onPress: PageMessage.RequestedView({ view: wanted, videoIds: [] }),
         }),
     );
   }
@@ -138,23 +143,32 @@ const TitleLine = (html: PageHtml, showed: Showing): Box => {
   );
 };
 
+const labelsFor = ({ viewId }: View): Readonly<{ condition: string; predicate: string }> => {
+  if (viewId === ALL_VIDEOS.viewId) {
+    return { condition: "＋ 絞り込む条件", predicate: "＋ AI で絞り込む条件" };
+  }
+  return { condition: "＋ 自動で追加する条件", predicate: "＋ AI で選ぶ条件" };
+};
+
 /** @stability experimental */
 export const ViewHeader = (
   html: PageHtml,
   showed: Showing,
 ): ReturnType<PageHtml["header"]["attr"]> => {
   const { snapshot, view } = showed;
+  const labels = labelsFor(view);
   const conditions = ConditionEditor({
     html,
     pool: poolOf(snapshot.videos),
     root: view.deterministic,
+    adder: labels.condition,
     onChange: (deterministic) => PageMessage.EditedView({ view: { ...view, deterministic } }),
   });
   const addPredicate = html.button
     .class("adder")
     .attr("type", "button")
     .on("click", PageMessage.OpenedDialog({ dialog: "predicate" }))
-    .children("＋ AI で判定する条件");
+    .children(labels.predicate);
   return html.header
     .class("view-header")
     .children(

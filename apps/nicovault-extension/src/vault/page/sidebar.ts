@@ -1,13 +1,19 @@
 import { Array as Arr, Option, Record, pipe } from "effect";
 
 import type { AiStatus } from "#/judge/index.ts";
-import { EMPTY } from "#/vault/conditions/index.ts";
 import { evaluated } from "#/vault/data/index.ts";
-import type { Snapshot, View } from "#/vault/data/index.ts";
+import type { Snapshot } from "#/vault/data/index.ts";
 import { Icon, IconButton, pressed } from "#/vault/parts/index.ts";
 import type { IconName } from "#/vault/parts/index.ts";
 import type { PageHtml, PageModel } from "#/vault/state/index.ts";
-import { ALL_VIDEOS, PageMessage, evaluable, sortedViews, viewOf } from "#/vault/state/index.ts";
+import {
+  ALL_VIDEOS,
+  PageMessage,
+  blankView,
+  evaluable,
+  sortedViews,
+  viewOf,
+} from "#/vault/state/index.ts";
 
 /** @hime5 extension.sidebar.sidebar-source */
 type SidebarSource = Readonly<{
@@ -16,18 +22,8 @@ type SidebarSource = Readonly<{
   status: Option.Option<typeof AiStatus.Type>;
 }>;
 
-/** @hime5 extension.sidebar.next */
-const NEXT = 1;
-
 /** @hime5 extension.sidebar.none */
 const NONE = 0;
-
-const blankView = (snapshot: Snapshot): View => ({
-  ...ALL_VIDEOS,
-  name: "新しいビュー",
-  deterministic: EMPTY,
-  order: snapshot.views.length + NEXT,
-});
 
 const ViewButton = (
   html: PageHtml,
@@ -120,7 +116,7 @@ export const Sidebar = (
     sortedViews(snapshot),
     Arr.map(({ viewId }) => ViewButton(html, source, viewId)),
   );
-  const create = PageMessage.RequestedView({ view: blankView(snapshot) });
+  const create = PageMessage.RequestedView({ view: blankView(snapshot), videoIds: [] });
   return html.nav
     .class("sidebar")
     .attr("aria-label", "ビュー")
@@ -128,7 +124,7 @@ export const Sidebar = (
       html.h1.class("brand").children("NicoVault"),
       html.ul.class("views").children(ViewButton(html, source, ALL_VIDEOS.viewId)),
       html.div.class("side-heading").children(
-        html.h2("スマートビュー"),
+        html.h2("ビュー"),
         IconButton({
           html,
           icon: "plus",

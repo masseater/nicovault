@@ -649,7 +649,7 @@ ol {
   background: var(--hover);
 }
 
-.thumbnail-gone {
+.thumbnail-missing {
   color: var(--quiet);
   font-size: 12px;
 }
@@ -660,6 +660,33 @@ ol {
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
+}
+
+.thumbnail:has(.thumbnail-gone) img {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.thumbnail-gone {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-start: 4px;
+  padding: 2px 6px;
+  color: oklch(99% 0 0);
+  font-size: 11px;
+  background: oklch(20% 0 0 / 85%);
+  border-radius: 4px;
+}
+
+.thumbnail img::after {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--quiet);
+  font-size: 12px;
+  content: "画像なし";
+  background: var(--hover);
 }
 
 .duration {
@@ -692,12 +719,13 @@ ol {
   text-decoration: underline;
 }
 
-.tile-title .icon {
-  inline-size: 13px;
-  block-size: 13px;
-  margin-inline-end: 3px;
+.by-hand {
+  padding-inline: 5px;
+  margin-inline-end: 6px;
+  font-size: 11px;
   color: var(--accent);
-  vertical-align: -2px;
+  border: 1px solid currentcolor;
+  border-radius: 4px;
 }
 
 .tile-owner {
@@ -776,6 +804,19 @@ ol {
   display: flex;
   flex: none;
   margin-inline-start: auto;
+}
+
+.icon-button.tile-add {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  inline-size: auto;
+  padding-inline: 6px;
+  font-size: 12px;
+}
+
+.tile-foot:has(.answer) .tile-add span {
+  display: none;
 }
 
 .empty {
@@ -956,8 +997,24 @@ ol {
   background: var(--hover);
 }
 
+.list-all {
+  font-weight: 700;
+}
+
 .list-name {
   flex: 1;
+}
+
+.troubles {
+  max-block-size: 240px;
+  padding-inline-start: 18px;
+  overflow: auto;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.troubles:empty {
+  display: none;
 }
 
 .list-choice .count {

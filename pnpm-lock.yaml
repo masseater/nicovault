@@ -257,6 +257,7 @@ overrides:
 
 patchedDependencies:
   '@effect/tsgo@0.81.1': be1596f71f27f98647196c2c9bbb9b469916a2890d748baad53c24f02a0ec9d2
+  '@r_masseater/dorvelin@0.4.0': a5bfda079931d1b4c4146153f39edae4bb6d3b86f35bc944ff78f81d9e264e0a
   effect@^4.2.2: 9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1
 
 importers:
@@ -313,7 +314,7 @@ importers:
         version: link:../../libs/nicovault-storage
       '@r_masseater/dorvelin':
         specifier: 'catalog:'
-        version: 0.4.0(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))
+        version: 0.4.0(patch_hash=a5bfda079931d1b4c4146153f39edae4bb6d3b86f35bc944ff78f81d9e264e0a)(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))
       effect:
         specifier: catalog:stack
         version: 4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)
@@ -6196,7 +6197,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@r_masseater/dorvelin@0.4.0(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))':
+  '@r_masseater/dorvelin@0.4.0(patch_hash=a5bfda079931d1b4c4146153f39edae4bb6d3b86f35bc944ff78f81d9e264e0a)(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))':
     dependencies:
       effect: 4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)
 

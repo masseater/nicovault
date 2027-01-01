@@ -1,15 +1,17 @@
 import { MATCHED } from "@nicovault/schema";
-import { Array as Arr, Option, Predicate, Record, pipe } from "effect";
+import { Array as Arr, Option, Predicate, Record, Stream, pipe } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command } from "effect/ui";
+import { Command, Subscription } from "effect/ui";
 
 import {
   ChangeVault,
   ExportVault,
+  RefreshVault,
   RestoreVault,
   RunJudgment,
   SaveDraft,
 } from "#/vault/commands/index.ts";
+import { importRequests } from "#/vault/data/index.ts";
 import {
   ALL_VIDEOS,
   FIRST_MODEL,
@@ -18,6 +20,7 @@ import {
   unsaved,
   withUnsaved,
   showing,
+  PageMessage,
 } from "#/vault/state/index.ts";
 
 import { PageBody } from "./page-body.ts";
@@ -29,16 +32,29 @@ import { Sidebar } from "./sidebar.ts";
  * @stability experimental
  */
 export const VaultPage = VaultPageDef.make({
-  init: (step) => step.set(FIRST_MODEL).run(ChangeVault.make({ change: { _tag: "Project" } })),
+  init: (step) =>
+    step
+      .set(FIRST_MODEL)
+      .run(ChangeVault.make({ change: { _tag: "Project" } }))
+      .run(RefreshVault.make({})),
+  subscriptions: () => [
+    Subscription.make(
+      "import-requests",
+      importRequests.pipe(Stream.map(() => PageMessage.OpenedDialog({ dialog: "import" }))),
+    ),
+  ],
   update: {
     ChoseView: (step, { viewId }) => step.evolve({ viewId, tab: MATCHED, problem: "" }),
-    RequestedView: (step, { view }) =>
-      step.run(ChangeVault.make({ change: { _tag: "CreateView", view } })),
+    RequestedView: (step, { videoIds, view }) =>
+      step.run(ChangeVault.make({ change: { _tag: "CreateView", view, videoIds } })),
+    ChoseVideo: (step, { video }) => step.evolve({ adding: Option.some(video) }),
+    ClosedAdding: (step) => step.evolve({ adding: Option.none() }),
     CreatedView: (step, { viewId }) =>
       step.evolve({
         viewId,
         tab: MATCHED,
         problem: "",
+        adding: Option.none(),
         drafts: Record.remove(ALL_VIDEOS.viewId),
       }),
     EditedView: (step, { view }) => {

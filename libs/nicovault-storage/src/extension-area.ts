@@ -6,6 +6,7 @@ import { AreaFailed } from "./area-failed.ts";
 export class ExtensionArea extends Context.Service<
   ExtensionArea,
   Readonly<{
+    readAll: Effect.Effect<Readonly<Record<string, unknown>>, AreaFailed>;
     read: (key: string) => Effect.Effect<unknown, AreaFailed>;
     write: (key: string, value: unknown) => Effect.Effect<void, AreaFailed>;
     remove: (key: string) => Effect.Effect<void, AreaFailed>;
@@ -45,6 +46,10 @@ type Stored = Readonly<Record<string, unknown>>;
 
 /** @hime5 storage.extension-area.extension-area-layer */
 export const extensionAreaLayer = Layer.succeed(ExtensionArea, {
+  readAll: Effect.tryPromise({
+    try: (): Promise<Stored> => chrome.storage.local.get(),
+    catch: failed,
+  }),
   read: (key) =>
     Effect.tryPromise({
       try: (): Promise<Stored> => chrome.storage.local.get(key),

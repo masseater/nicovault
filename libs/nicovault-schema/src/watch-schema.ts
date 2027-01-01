@@ -8,7 +8,7 @@ const MissingText = Schema.String.pipe(Schema.NullOr, Schema.optional);
 
 /** @hime5 core.normalize.named */
 export const Named = Schema.Struct({
-  id: Schema.Union([Schema.Int, Schema.String]),
+  id: Schema.Union([Schema.Int, Schema.String]).pipe(Schema.NullOr),
   nickname: MissingText,
   name: MissingText,
 });
@@ -16,6 +16,13 @@ export const Named = Schema.Struct({
 /** @hime5 core.normalize.thumbnail */
 export const Thumbnail = Schema.Struct({
   url: Schema.String,
+  middleUrl: MissingText,
+  largeUrl: MissingText,
+});
+
+/** @hime5 core.normalize.list-thumbnail */
+const ListThumbnail = Schema.Struct({
+  url: MissingText,
   middleUrl: MissingText,
   largeUrl: MissingText,
 });
@@ -56,11 +63,11 @@ export const ListItem = Schema.Struct({
   addedAt: MissingText,
   status: MissingText,
   video: Schema.Struct({
-    title: Schema.String,
-    registeredAt: Schema.String,
-    count: VideoCounts,
-    thumbnail: Thumbnail,
-    duration: NonNegativeInt,
+    title: MissingText,
+    registeredAt: MissingText,
+    count: VideoCounts.pipe(Schema.NullOr, Schema.optional),
+    thumbnail: ListThumbnail.pipe(Schema.NullOr, Schema.optional),
+    duration: NonNegativeInt.pipe(Schema.NullOr, Schema.optional),
     shortDescription: MissingText,
     owner: Named.pipe(Schema.NullOr, Schema.optional),
   }),

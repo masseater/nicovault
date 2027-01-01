@@ -1,5 +1,5 @@
 import type { VideoRecord } from "@nicovault/schema";
-import { upsertVideos } from "@nicovault/storage";
+import { markGone, upsertVideos } from "@nicovault/storage";
 import type { ExtensionArea, VaultDb } from "@nicovault/storage";
 import { Array as Arr, Effect, Ref, Schema, Stream, pipe } from "effect";
 import type { HttpClient } from "effect/http";
@@ -32,9 +32,13 @@ export class ImportLists extends Command.Service<ImportLists>()("nicovault/Impor
 type Videos = readonly (typeof VideoRecord.Type)[];
 
 const addDetails = Effect.fn(function* addDetails(videoId: string) {
-  const video = yield* fetchVideo(videoId);
-  yield* upsertVideos([video]);
+  const isRead = yield* fetchVideo(videoId).pipe(
+    Effect.flatMap((video) => upsertVideos([video])),
+    Effect.catchTag("VideoGone", () => markGone(videoId)),
+    Effect.isSuccess,
+  );
   yield* Effect.sleep(DETAILS_PAUSE);
+  return ImportMessage.Detailed({ isRead });
 });
 
 const detailsOf = (videos: Videos, detailed: readonly string[]): readonly string[] =>
@@ -55,15 +59,45 @@ const detailSteps = (
 > =>
   pipe(
     Stream.fromIterable(videoIds),
-    Stream.mapEffect((videoId) => addDetails(videoId).pipe(Effect.ignore), {
-      concurrency: DETAILS_AT_ONCE,
-    }),
-    Stream.map(() => ImportMessage.Detailed()),
+    Stream.mapEffect(addDetails, { concurrency: DETAILS_AT_ONCE }),
     (details) =>
       Stream.concat(Stream.make(ImportMessage.FoundDetails({ total: videoIds.length })), details),
   );
 
-const saveAll = (videos: Videos): ReturnType<typeof upsertVideos> => upsertVideos(videos);
+export const nameOf = (source: typeof SourceList.Type): string =>
+  SourceList.match(source, {
+    Likes: () => "いいねした動画",
+    WatchLater: () => "あとで見る",
+    Mylist: ({ name }) => name,
+  });
+
+const troublesIn = (
+  name: string,
+  troubles: readonly string[],
+): readonly (typeof ImportMessage.Type)[] =>
+  pipe(
+    troubles,
+    Arr.map((trouble) => ImportMessage.Troubled({ text: `${name}: ${trouble}` })),
+  );
+
+const stepsOf = (
+  source: typeof SourceList.Type,
+  note: (videos: Videos) => Effect.Effect<void>,
+): Stream.Stream<
+  typeof ImportMessage.Type,
+  never,
+  VaultDb | ExtensionArea | HttpClient.HttpClient
+> => {
+  const name = nameOf(source);
+  return videosIn(source).pipe(
+    Stream.tap(({ videos }) => upsertVideos(videos)),
+    Stream.tap(({ videos }) => note(videos)),
+    Stream.flatMap(({ troubles, videos }) =>
+      Stream.make(ImportMessage.Took({ count: videos.length }), ...troublesIn(name, troubles)),
+    ),
+    Stream.orElseSucceed(({ message }) => ImportMessage.Troubled({ text: `${name}: ${message}` })),
+  );
+};
 
 const importSteps = Effect.fn(function* importSteps({
   detailed,
@@ -77,10 +111,7 @@ const importSteps = Effect.fn(function* importSteps({
   };
   const pages = pipe(
     Stream.fromIterable(sources),
-    Stream.flatMap(videosIn),
-    Stream.tap(saveAll),
-    Stream.tap(noteDetails),
-    Stream.map(({ length }) => ImportMessage.Took({ count: length })),
+    Stream.flatMap((source) => stepsOf(source, noteDetails)),
   );
   const details = Ref.get(taken).pipe(Effect.map(detailSteps), Stream.unwrap);
   const wanted = pipe(details, Stream.when(Effect.succeed(wantsDetails)));
@@ -97,10 +128,7 @@ export const importListsLayer = ImportLists.toLayer(
     Effect.map(
       (context) =>
         (order): Stream.Stream<typeof ImportMessage.Type> =>
-          importSteps(order).pipe(
-            Stream.orElseSucceed(() => ImportMessage.Failed()),
-            Stream.provideContext(context),
-          ),
+          importSteps(order).pipe(Stream.provideContext(context)),
     ),
   ),
 );

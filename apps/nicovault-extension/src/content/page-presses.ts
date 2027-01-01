@@ -2,11 +2,17 @@ import type { Cause } from "effect";
 import { Array as Arr, Effect, Option, Queue, Schema, Stream, pipe } from "effect";
 
 import { videoIn } from "./find-video.ts";
-import { OPEN } from "./place-buttons.ts";
+import { IMPORT, OPEN } from "./place-buttons.ts";
 import { videoOf } from "./vault-button.ts";
+import { pickedBy } from "./view-picker.ts";
 
 /** @hime5 extension.page-presses.press */
-export const Press = Schema.TaggedUnion({ Toggled: { videoId: Schema.String }, Opened: {} });
+export const Press = Schema.TaggedUnion({
+  Toggled: { videoId: Schema.String },
+  Opened: {},
+  Imported: {},
+  Placed: { viewId: Schema.String, videoId: Schema.String, isInside: Schema.Boolean },
+});
 
 /** @hime5 extension.page-presses.kinds */
 const KINDS = [
@@ -42,7 +48,22 @@ const isIgnoredKey = (event: Event): boolean =>
 
 const ownPress = (event: Event): Option.Option<typeof Press.Type> => {
   const button = within(event, ".nicovault");
-  const opener = within(event, `.${OPEN}`);
+  const opener = pipe(
+    within(event, `.${OPEN}`),
+    Option.map(() => Press.cases.Opened.make({})),
+    Option.orElse(() =>
+      pipe(
+        within(event, `.${IMPORT}`),
+        Option.map(() => Press.cases.Imported.make({})),
+      ),
+    ),
+    Option.orElse(() =>
+      pipe(
+        within(event, ".nicovault-view"),
+        Option.map((view) => Press.cases.Placed.make(pickedBy(view))),
+      ),
+    ),
+  );
   if (Option.isSome(button) || Option.isSome(opener)) {
     event.stopImmediatePropagation();
   }
@@ -52,12 +73,7 @@ const ownPress = (event: Event): Option.Option<typeof Press.Type> => {
   return pipe(
     button,
     Option.map((element) => Press.cases.Toggled.make({ videoId: videoOf(element) })),
-    Option.orElse(() =>
-      pipe(
-        opener,
-        Option.map(() => Press.cases.Opened.make({})),
-      ),
-    ),
+    Option.orElse((): Option.Option<typeof Press.Type> => opener),
     Option.map((press) => {
       event.preventDefault();
       return press;

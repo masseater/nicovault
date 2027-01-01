@@ -1,9 +1,10 @@
 export type { Content, PageHtml } from "./page-html.ts";
-export { DraftView, PageMessage, Question } from "./page-message.ts";
+export { Adding, DraftView, PageMessage, Question } from "./page-message.ts";
 export {
   ALL_VIDEOS,
   FIRST_MODEL,
   PageModel,
+  blankView,
   checksOf,
   entriesIn,
   evaluable,
