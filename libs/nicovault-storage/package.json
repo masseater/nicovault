@@ -1,0 +1,30 @@
+{
+  "name": "@nicovault/storage",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Storage of NicoVault in the extension origin: IndexedDB stores, locked writes, the saved id projection, backups and the AI settings.",
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./content": "./src/content.ts",
+    "./samples": "./src/samples/index.ts"
+  },
+  "dependencies": {
+    "@nicovault/core": "workspace:*",
+    "@nicovault/schema": "workspace:*",
+    "effect": "catalog:stack"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@r_masseater/workers-otel": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
+    "chrome-types": "catalog:",
+    "dejavu-fonts-ttf": "catalog:",
+    "playwright": "catalog:",
+    "typescript": "catalog:stack",
+    "vite-plus": "catalog:stack"
+  }
+}

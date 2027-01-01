@@ -1,0 +1,12 @@
+{
+  "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.167.0/otelcol_0.167.0_darwin_amd64.tar.gz": "ec5111d435d523905863ab0a399dac36e852bb290967d508103ccda69110c44f",
+  "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.167.0/otelcol_0.167.0_darwin_arm64.tar.gz": "ba39677e0979803ea29252961bc8ba502031aa84c9efa3b568eb8b62dffc0e40",
+  "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.167.0/otelcol_0.167.0_linux_amd64.tar.gz": "e8a6ff7207221f7db70772c3eb9fdacee8d90153c8809fb34cfc2bf3037b02b2",
+  "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.167.0/otelcol_0.167.0_linux_arm64.tar.gz": "03c2c318ad6fce769098ad860c860c30a2a8069b9881e158f2c78daaacbdcf89",
+  "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.167.0/otelcol_0.167.0_windows_amd64.tar.gz": "c6fc1269c202c9a9135912fba44e97433adc634a627eeeb9717e4b6043588b40",
+  "https://github.com/open-telemetry/weaver/releases/download/v0.30.0/weaver-aarch64-apple-darwin.tar.xz": "2b9bd11dcaba8c77ad5d1d03cfdc6ff65ca0c86f2cc8d6ae113d457dae9df8a8",
+  "https://github.com/open-telemetry/weaver/releases/download/v0.30.0/weaver-aarch64-unknown-linux-gnu.tar.xz": "b5605ed8c6b63f4c8511e9b203f29fd4f04ba9bbf6420b45da4081a563685add",
+  "https://github.com/open-telemetry/weaver/releases/download/v0.30.0/weaver-x86_64-apple-darwin.tar.xz": "0529213781766a6dfe14e904e1a260a555b7bf3010ac7636ea05c3503e3d2c7a",
+  "https://github.com/open-telemetry/weaver/releases/download/v0.30.0/weaver-x86_64-pc-windows-msvc.zip": "908e218b9da965842476c5dd53de03bdba312a83ff56b5c579a6c162b94674f2",
+  "https://github.com/open-telemetry/weaver/releases/download/v0.30.0/weaver-x86_64-unknown-linux-gnu.tar.xz": "2df1261d2418029ca881d90eb1409a1d187d0f807b0b5f2ca8569c7ff5eb7791"
+}

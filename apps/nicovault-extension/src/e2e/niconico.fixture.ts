@@ -1,0 +1,88 @@
+import { Array as Arr, Effect, Match, Option, String as Str, pipe } from "effect";
+import type { BrowserContext, Page, Route } from "playwright";
+
+import { Extension, act } from "./extension.fixture.ts";
+
+/** @hime5 extension.e2e.niconico-hosts */
+const NICONICO: ReadonlySet<string> = new Set(["www.nicovideo.jp", "nvapi.nicovideo.jp"]);
+
+/** @hime5 extension.e2e.watch-page */
+const WATCH_PAGE = `<!doctype html><title>watch</title>
+<header class="nico-CommonHeaderRoot"><div>niconico</div><div>ログイン</div></header>
+<div><div data-element-area="video_information" data-element-name="follow"><button>フォロー</button></div></div>
+<button data-element-name="mylist" onclick="document.title = 'native'">マイリスト</button>`;
+
+/** @hime5 extension.e2e.list-page */
+const LIST_PAGE = `<!doctype html><title>ranking</title>
+<header class="nico-CommonHeaderRoot"><div>niconico</div><div>ログイン</div></header>
+<a href="/watch/sm9" style="display:block;inline-size:200px"><div role="img" style="block-size:110px"></div>動画 9</a>
+<a href="/watch/sm10" style="display:block;inline-size:200px"><div role="img" style="block-size:110px"></div>動画 10</a>`;
+
+const watchPayload = (videoId: string): unknown => ({
+  data: {
+    video: {
+      id: videoId,
+      title: `動画 ${videoId}`,
+      description: "説明<br>https://example.com/a",
+      count: { view: 1, comment: 2, mylist: 3, like: 4 },
+      duration: 320,
+      thumbnail: { url: "https://nicovideo.cdn.nimg.jp/thumbnails/9/9" },
+      registeredAt: "2007-03-06T00:33:00+09:00",
+      isDeleted: false,
+    },
+    tag: { items: [{ name: "陰陽師", isLocked: true }] },
+    owner: { id: 4, nickname: "中の" },
+    genre: { key: "game" },
+  },
+});
+
+/** @hime5 extension.e2e.html */
+const HTML = { contentType: "text/html; charset=utf-8" };
+
+const servedFor = (path: string): Parameters<Route["fulfill"]>[0] => {
+  const parts = pipe(path, Str.split("/"), Arr.filter(Str.isNonEmpty));
+  const first = pipe(
+    parts,
+    Arr.head,
+    Option.getOrElse(() => ""),
+  );
+  const videoId = pipe(
+    parts,
+    Arr.last,
+    Option.getOrElse(() => ""),
+  );
+  return Match.value(first).pipe(
+    Match.when("api", () => ({ json: watchPayload(videoId) })),
+    Match.when("watch", () => ({ ...HTML, body: WATCH_PAGE })),
+    Match.when("ranking", () => ({ ...HTML, body: LIST_PAGE })),
+    Match.orElse(() => ({ status: 404, body: "" })),
+  );
+};
+
+const served = (route: Route): Promise<void> => {
+  const { pathname } = new URL(route.request().url());
+  return route.fulfill(servedFor(pathname));
+};
+
+export const openNiconico = Effect.fn(function* openNiconico(path: string) {
+  const { context } = yield* Extension;
+  yield* act(() => context.route(({ hostname }) => NICONICO.has(hostname), served));
+  const page = yield* act(() => context.newPage());
+  yield* act(() => page.goto(`https://www.nicovideo.jp${path}`));
+  return page;
+});
+
+export const pressed = (page: Page, selector: string, isSaved: boolean): Effect.Effect<void> =>
+  act(() =>
+    page
+      .locator(`${selector}[aria-pressed="${String(isSaved)}"]`)
+      .first()
+      .waitFor(),
+  );
+
+export const vaultTabs = (context: BrowserContext): readonly string[] =>
+  pipe(
+    context.pages(),
+    Arr.map((page) => page.url()),
+    Arr.filter((url) => pipe(url, Str.endsWith("/vault.html"))),
+  );

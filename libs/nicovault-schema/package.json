@@ -1,0 +1,21 @@
+{
+  "name": "@nicovault/schema",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Schemas and constants that every part of NicoVault shares: videos, views, judgments, backups and messages.",
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./ai-config": "./src/ai-config.ts"
+  },
+  "dependencies": {
+    "effect": "catalog:stack"
+  },
+  "devDependencies": {
+    "typescript": "catalog:stack",
+    "vite-plus": "catalog:stack"
+  }
+}

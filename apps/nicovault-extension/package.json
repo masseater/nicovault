@@ -1,0 +1,30 @@
+{
+  "name": "nicovault-extension",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The Manifest V3 extension: Niconico page hooks, the service worker and the vault page.",
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "dependencies": {
+    "@nicovault/core": "workspace:*",
+    "@nicovault/schema": "workspace:*",
+    "@nicovault/storage": "workspace:*",
+    "@r_masseater/dorvelin": "catalog:",
+    "effect": "catalog:stack"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@r_masseater/workers-otel": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
+    "axe-core": "catalog:",
+    "chrome-types": "catalog:",
+    "dejavu-fonts-ttf": "catalog:",
+    "fflate": "catalog:",
+    "playwright": "catalog:",
+    "typescript": "catalog:stack",
+    "vite-plus": "catalog:stack"
+  }
+}
