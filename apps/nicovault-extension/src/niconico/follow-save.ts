@@ -1,5 +1,6 @@
 import {
   exclusively,
+  isFollowingMylist,
   noteMylistChange,
   settleMylistChange,
   waitingMylistChanges,
@@ -68,13 +69,24 @@ const newestFirst = Arr.sortWith(({ at }: Change) => at, Order.flip(Order.Number
  */
 export const followWaiting = waitingMylistChanges.pipe(
   Effect.map(newestFirst),
-  Effect.flatMap((changes) => Effect.forEach(changes, followed, { concurrency: 1 })),
+  Effect.flatMap((changes) =>
+    Effect.forEach(
+      changes,
+      (change: Change) =>
+        followed(change).pipe(Effect.when(isFollowingMylist), Effect.map(Option.flatten)),
+      { concurrency: 1 },
+    ),
+  ),
   Effect.map(Arr.getSomes),
   exclusively(LOCK),
 );
 
 /** @stability unstable */
 export const followSave = Effect.fn(function* followSave(videoId: string, isSaved: boolean) {
+  const isFollowing = yield* isFollowingMylist.pipe(Effect.orElseSucceed(() => false));
+  if (!isFollowing) {
+    return Option.none();
+  }
   yield* noteMylistChange(videoId, isSaved);
   return yield* followWaiting.pipe(
     Effect.map(Arr.findFirst((trouble) => trouble.videoId === videoId)),

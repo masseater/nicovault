@@ -13,7 +13,7 @@ import {
 import { ExtensionArea } from "./extension-area.ts";
 
 /** @hime5 storage.mylist-changes.prefix */
-const PREFIX = "mylistChange:";
+export const PREFIX = "mylistChange:";
 
 /** @hime5 storage.mylist-changes.change */
 const MylistChange = Schema.Struct({

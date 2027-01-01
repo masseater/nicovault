@@ -17,6 +17,7 @@ import { likedItem, openNiconico, pressed } from "./niconico.fixture.ts";
 import {
   VIEW_NAME,
   choose,
+  followingMylist,
   matchedCount,
   press,
   settle,
@@ -60,6 +61,7 @@ layer(shippedExtension, FRESH)("a save on Niconico", (it) => {
   it.effect(
     "makes a private mylist of its own and registers the video there",
     Effect.fn(function* registered() {
+      yield* followingMylist;
       const page = yield* openNiconico("/watch/sm9");
       const writes = writesFrom(page);
       yield* saved(page);
@@ -75,6 +77,7 @@ layer(shippedExtension, FRESH)("a save on Niconico", (it) => {
   it.effect(
     "goes on in a second mylist when the first is full and leaves it on removal",
     Effect.fn(function* overflowed() {
+      yield* followingMylist;
       const page = yield* openNiconico("/watch/sm9");
       yield* withFullMylist(page);
       const writes = writesFrom(page);
@@ -92,6 +95,29 @@ layer(shippedExtension, FRESH)("a save on Niconico", (it) => {
         "POST /v1/users/me/mylists/30/items?itemId=sm9",
         "DELETE /v1/users/me/mylists/20/items?itemIds=77",
       ]);
+    }),
+  );
+});
+
+layer(shippedExtension, FRESH)("a save that no mylist follows", (it) => {
+  it.effect(
+    "sends nothing to Niconico until the switch is on",
+    Effect.fn(function* unfollowed() {
+      const page = yield* openNiconico("/watch/sm9");
+      const writes = writesFrom(page);
+      yield* steps([
+        saved(page),
+        settle,
+        act(() => page.locator(WATCH_BUTTON).click()),
+        pressed(page, WATCH_BUTTON, false),
+        settle,
+      ]);
+      const atFirst = [...writes];
+      yield* followingMylist;
+      yield* steps([saved(page), reached(writes, WRITES.two)]);
+
+      expect(atFirst).toStrictEqual([]);
+      expect(writes).toHaveLength(WRITES.two);
     }),
   );
 });

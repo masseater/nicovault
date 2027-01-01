@@ -18,6 +18,7 @@ import {
   VIEW_NAME,
   choose,
   filledVault,
+  followingMylist,
   matchedCount,
   press,
   settle,
@@ -58,6 +59,7 @@ layer(shippedExtension, FRESH)("a mylist that cannot be changed now", (it) => {
   it.effect(
     "takes the video after the next login",
     Effect.fn(function* caughtUp() {
+      yield* followingMylist;
       const page = yield* openNiconico("/watch/sm9");
       yield* answering(page, LOGGED_OUT);
       yield* saved(page);
@@ -68,8 +70,10 @@ layer(shippedExtension, FRESH)("a mylist that cannot be changed now", (it) => {
         status: OK,
         json: { data: { mylists: [{ id: 30, name: "NicoVault", itemsCount: 0 }] } },
       });
-      yield* steps([act(() => page.reload()), pressed(page, WATCH_BUTTON, true), settle]);
       yield* steps([
+        act(() => page.reload()),
+        pressed(page, WATCH_BUTTON, true),
+        settle,
         act(() => page.reload()),
         pressed(page, WATCH_BUTTON, true),
         settle,
@@ -84,6 +88,7 @@ layer(shippedExtension, FRESH)("a mylist that cannot be changed now", (it) => {
   it.effect(
     "is still found after its owner renamed it",
     Effect.fn(function* renamed() {
+      yield* followingMylist;
       const page = yield* openNiconico("/watch/sm9");
       yield* saved(page);
       yield* answering(page, {
