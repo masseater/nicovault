@@ -9,8 +9,10 @@ import {
   Record,
   Ref,
   Schema,
+  String as Str,
   pipe,
 } from "effect";
+import type { Scope } from "effect";
 import { chromium } from "playwright";
 import type { BrowserContext, Route } from "playwright";
 import { build } from "vite-plus";
@@ -108,6 +110,27 @@ const browser = Effect.acquireRelease(
   (context) => act(() => context.close()),
 );
 
+const errorsIn = (context: BrowserContext): Effect.Effect<readonly string[], never, Scope.Scope> =>
+  Effect.acquireRelease(
+    Effect.sync(() => {
+      const errors: string[] = [];
+      context.on("console", (message) => {
+        if (
+          message.type() === "error" &&
+          pipe(message.location().url, Str.startsWith("chrome-extension:"))
+        ) {
+          errors.push(message.text());
+        }
+      });
+      context.on("weberror", (error) => {
+        errors.push(error.error().message);
+      });
+      return errors;
+    }),
+    (errors) =>
+      Arr.match(errors, { onEmpty: () => Effect.void, onNonEmpty: (found) => Effect.die(found) }),
+  );
+
 const loadedFrom = Effect.fn(function* loadedFrom(context: BrowserContext, path: string) {
   const opened = yield* Effect.fromNullishOr(context.browser());
   const session = yield* act(() => opened.newBrowserCDPSession());
@@ -118,6 +141,7 @@ const loadedFrom = Effect.fn(function* loadedFrom(context: BrowserContext, path:
 const launched = Effect.fn(function* launched(path: string) {
   const context = yield* browser;
   context.setDefaultTimeout(PATIENCE_MS);
+  yield* errorsIn(context);
   const id = yield* loadedFrom(context, path);
   const asked = yield* Ref.make<readonly string[]>([]);
   const answerable = yield* Ref.make(Number.POSITIVE_INFINITY);

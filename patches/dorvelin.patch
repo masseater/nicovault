@@ -1,0 +1,13 @@
+diff --git a/dist/live-region.mjs b/dist/live-region.mjs
+index d73d6e5..0391c76 100644
+--- a/dist/live-region.mjs
++++ b/dist/live-region.mjs
+@@ -7,7 +7,7 @@ const regionIn = (document) => pipe(Option.fromNullOr(document.querySelector(`[$
+ 	region.setAttribute(REGION, "");
+ 	region.setAttribute("role", "status");
+ 	region.setAttribute("aria-live", "polite");
+-	region.setAttribute("style", HIDDEN);
++	region.style.cssText = HIDDEN;
+ 	document.body.append(region);
+ 	return region;
+ }));

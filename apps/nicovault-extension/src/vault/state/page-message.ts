@@ -1,4 +1,10 @@
-import { ApprovalMode, BundledDecisionTask, ViewBucket, ViewDefinition } from "@nicovault/schema";
+import {
+  ApprovalMode,
+  BundledDecisionTask,
+  VideoId,
+  ViewBucket,
+  ViewDefinition,
+} from "@nicovault/schema";
 import { Predicate, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 
@@ -9,6 +15,9 @@ export const DraftView = Schema.declare((value: unknown): value is typeof ViewDe
 
 /** @hime5 extension.page-message.dialog-name */
 export const DialogName = Schema.Literals(["predicate", "import", "settings"]);
+
+/** @hime5 extension.page-message.adding */
+export const Adding = Schema.Struct({ videoId: Schema.String, title: Schema.String });
 
 /** @hime5 extension.page-message.question */
 export const Question = Schema.TaggedUnion({
@@ -22,7 +31,9 @@ export const Question = Schema.TaggedUnion({
  */
 export const PageMessage = UiSchema.TaggedEnum({
   ChoseView: { viewId: Schema.String },
-  RequestedView: { view: DraftView },
+  RequestedView: { view: DraftView, videoIds: Schema.Array(VideoId) },
+  ChoseVideo: { video: Adding },
+  ClosedAdding: {},
   EditedView: { view: DraftView },
   ReorderedViews: { views: Schema.Array(ViewDefinition) },
   ChoseTab: { tab: ViewBucket },

@@ -1,10 +1,17 @@
-import { ContentRequest, ContentResponse } from "@nicovault/schema";
 import { ExtensionArea, extensionAreaLayer, savedIdsOf } from "@nicovault/storage/content";
-import { Array as Arr, Effect, Queue, Schema, Stream, Struct, SubscriptionRef, pipe } from "effect";
+import { Array as Arr, Effect, Queue, Stream, Struct, SubscriptionRef, pipe } from "effect";
 
-import { callChrome } from "#/chrome/index.ts";
-import { fetchVideo, niconicoLayer } from "#/niconico/index.ts";
+import { niconicoLayer } from "#/niconico/index.ts";
 
+import {
+  changeVideo,
+  followChange,
+  openImport,
+  openVault,
+  putInView,
+  saveLiked,
+} from "./change-video.ts";
+import { newLikes } from "./new-likes.ts";
 import { Press, pagePresses } from "./page-presses.ts";
 import { placeButtons } from "./place-buttons.ts";
 import type { Marks } from "./vault-button.ts";
@@ -22,20 +29,6 @@ const LATEST_ONLY = { bufferSize: 1, strategy: "sliding" } as const;
 
 /** @hime5 extension.content-niconico.watched */
 const WATCHED = { childList: true, subtree: true };
-
-const sent = Effect.fn(function* sent(request: typeof ContentRequest.Type) {
-  const message = yield* Schema.encodeEffect(ContentRequest)(request);
-  const answer = yield* callChrome((): Promise<unknown> => chrome.runtime.sendMessage(message));
-  return yield* Schema.decodeUnknownEffect(ContentResponse)(answer);
-});
-
-const changeOf = Effect.fn(function* changeOf(videoId: string, isSaved: boolean) {
-  if (isSaved) {
-    return yield* sent({ _tag: "RemoveSavedVideo", videoId });
-  }
-  const video = yield* fetchVideo(videoId);
-  return yield* sent({ _tag: "UpsertCapturedVideo", video });
-});
 
 /** @hime5 extension.content-niconico.none */
 const NONE: ReadonlySet<string> = new Set();
@@ -64,27 +57,32 @@ const showFailure = Effect.fn(function* showFailure(shown: Shown, videoId: strin
   yield* SubscriptionRef.update(shown, Struct.evolve({ failed: withoutId(videoId) }));
 });
 
+const liked = Effect.fn(function* liked(shown: Shown, videoId: string) {
+  const { saved } = yield* SubscriptionRef.get(shown);
+  if (!saved.has(videoId)) {
+    yield* saveLiked(videoId);
+  }
+}, Effect.exit);
+
 const toggled = Effect.fn(function* toggled(shown: Shown, videoId: string) {
   const { busy, saved } = yield* SubscriptionRef.get(shown);
   if (busy.has(videoId)) {
     return;
   }
+  const wasSaved = saved.has(videoId);
   yield* SubscriptionRef.update(shown, Struct.evolve({ busy: withId(videoId) }));
-  const isDone = yield* changeOf(videoId, saved.has(videoId)).pipe(
-    Effect.map(ContentResponse.guards.Ok),
-    Effect.orElseSucceed(() => false),
-  );
+  const isDone = yield* changeVideo(videoId, wasSaved);
   yield* SubscriptionRef.update(shown, Struct.evolve({ busy: withoutId(videoId) }));
-  if (!isDone) {
-    yield* showFailure(shown, videoId);
-  }
+  const next = [showFailure(shown, videoId), followChange(videoId, !wasSaved)] as const;
+  yield* next[Number(isDone)] ?? Effect.void;
 });
 
 const answered = Effect.fn(function* answered(shown: Shown, press: typeof Press.Type) {
   yield* Press.match(press, {
     Toggled: ({ videoId }) => toggled(shown, videoId),
-    Opened: () => sent({ _tag: "OpenVaultTab" }).pipe(Effect.asVoid),
-    Imported: () => sent({ _tag: "OpenImport" }).pipe(Effect.asVoid),
+    Opened: () => openVault,
+    Imported: () => openImport,
+    Placed: ({ isInside, videoId, viewId }) => putInView({ isInside, videoId, viewId }),
   });
 }, Effect.exit);
 
@@ -136,7 +134,8 @@ const hooked = Effect.gen(function* hooked() {
       }),
     ),
   );
-  yield* Effect.all([saves, presses, draws], { concurrency: "unbounded", discard: true });
+  const likes = newLikes.pipe(Stream.runForEach((videoId) => liked(shown, videoId)));
+  yield* Effect.all([saves, presses, draws, likes], { concurrency: "unbounded", discard: true });
 });
 
 hooked.pipe(Effect.provide([niconicoLayer, extensionAreaLayer]), Effect.runFork);

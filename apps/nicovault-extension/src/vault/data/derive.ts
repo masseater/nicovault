@@ -1,6 +1,6 @@
 import { evaluateView, indexVerdicts, planJudgment, searchableVideo } from "@nicovault/core";
 import type { VaultSnapshot, ViewDefinition } from "@nicovault/schema";
-import { Array as Arr, Function as Fn, pipe } from "effect";
+import { Array as Arr, Function as Fn, Predicate, pipe } from "effect";
 
 export type Snapshot = typeof VaultSnapshot.Type;
 
@@ -14,12 +14,50 @@ const searchables = Fn.memoize((videos: Snapshot["videos"]) =>
 
 const verdictIndex = Fn.memoize(indexVerdicts);
 
+/** @hime5 extension.derive.all-videos-id */
+export const ALL_VIDEOS_ID = "all";
+
+export const isManual = ({ deterministic, semantic, viewId }: View): boolean =>
+  viewId !== ALL_VIDEOS_ID &&
+  Arr.isReadonlyArrayEmpty(semantic) &&
+  (Predicate.isTagged(deterministic, "All") || Predicate.isTagged(deterministic, "Any")) &&
+  Arr.isReadonlyArrayEmpty(deterministic.items);
+
+export const isPutIn = ({ overrides }: Snapshot, viewId: string, videoId: string): boolean =>
+  pipe(
+    overrides,
+    Arr.some(
+      (known) => known.viewId === viewId && known.videoId === videoId && known.decision === "pin",
+    ),
+  );
+
+const decidedIn = ({ overrides }: Snapshot, { viewId }: View): ReadonlySet<string> =>
+  new Set(
+    pipe(
+      overrides,
+      Arr.filter((known) => known.viewId === viewId),
+      Arr.map(({ videoId }) => videoId),
+    ),
+  );
+
+const candidates = (snapshot: Snapshot, view: View): ReturnType<typeof searchables> => {
+  const videos = searchables(snapshot.videos);
+  if (!isManual(view)) {
+    return videos;
+  }
+  const decided = decidedIn(snapshot, view);
+  return pipe(
+    videos,
+    Arr.filter(({ video }) => decided.has(video.videoId)),
+  );
+};
+
 /** @hime5 extension.derive.evaluations */
 const evaluations = Fn.memoize((snapshot: Snapshot) =>
   Fn.memoize((view: View) =>
     evaluateView({
       view,
-      videos: searchables(snapshot.videos),
+      videos: candidates(snapshot, view),
       verdicts: verdictIndex(snapshot.verdicts),
       overrides: snapshot.overrides,
     }),

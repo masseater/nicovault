@@ -125,17 +125,17 @@ const inHeader = (): Option.Option<HTMLElement> =>
 
 const importRow = (): HTMLElement => {
   const row = globalThis.document.createElement("li");
-  row.className = `${IMPORT}-row`;
+  row.classList.add("nicovault-import-row");
   const button = globalThis.document.createElement("button");
   button.type = "button";
-  button.className = IMPORT;
+  button.classList.add("nicovault-import");
   button.textContent = "自分のマイリストを取り込む";
   row.append(button);
   return row;
 };
 
 const onMylistPage = (): Option.Option<HTMLElement> => {
-  const placed = found(`.${IMPORT}-row`);
+  const placed = found(".nicovault-import-row");
   if (!isMylistPage(globalThis.location.href)) {
     return pipe(placed, Option.map(without));
   }

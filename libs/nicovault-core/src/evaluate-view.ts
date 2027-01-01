@@ -150,12 +150,6 @@ const answersTo = ({
     Arr.getSomes,
   );
 
-const inViewOrder = (sortKey: (typeof ViewDefinition.Type)["sortKey"]): Order.Order<ViewEntry> =>
-  Order.combine(
-    Order.mapInput(Order.flip(Order.Boolean), ({ pinned }: ViewEntry) => pinned),
-    orderOf(sortKey),
-  );
-
 /** @hime5 core.evaluate-view.view-source */
 type ViewSource = Readonly<{
   view: typeof ViewDefinition.Type;
@@ -209,7 +203,7 @@ export const evaluateView = (
   source: ViewSource,
 ): Readonly<Record<Bucket, readonly ViewEntry[]>> => {
   const entries = sortedEntries(source);
-  const order = inViewOrder(source.view.sortKey);
+  const order = orderOf(source.view.sortKey);
   const entriesIn = (wanted: Bucket): readonly ViewEntry[] =>
     pipe(
       entries,

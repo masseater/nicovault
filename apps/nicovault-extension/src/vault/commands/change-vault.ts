@@ -1,4 +1,4 @@
-import { OverrideRecord, ViewDefinition } from "@nicovault/schema";
+import { OverrideRecord, VideoId, ViewDefinition } from "@nicovault/schema";
 import {
   projectSavedIds,
   purgeVideo,
@@ -19,7 +19,7 @@ const ID_RADIX = 36;
 /** @hime5 extension.change-vault.vault-change */
 export const VaultChange = Schema.TaggedUnion({
   Project: {},
-  CreateView: { view: DraftView },
+  CreateView: { view: DraftView, videoIds: Schema.Array(VideoId) },
   SaveViews: { views: Schema.Array(ViewDefinition) },
   RemoveView: { viewId: Schema.String },
   PurgeVideo: { videoId: Schema.String },
@@ -38,11 +38,19 @@ export class ChangeVault extends Command.Service<ChangeVault>()("nicovault/Chang
   mode: "queue",
 }) {}
 
-const createView = Effect.fn(function* createView(view: typeof ViewDefinition.Type) {
+const createView = Effect.fn(function* createView(
+  view: typeof ViewDefinition.Type,
+  videoIds: readonly string[],
+) {
   const updatedAt = yield* Clock.currentTimeMillis;
   const random = yield* Random.nextInt;
   const viewId = `view-${updatedAt.toString(ID_RADIX)}-${Math.abs(random).toString(ID_RADIX)}`;
   yield* saveViews([{ ...view, viewId, updatedAt }]);
+  yield* Effect.forEach(
+    videoIds,
+    (videoId) => saveOverride({ viewId, videoId, decision: "pin", updatedAt }),
+    { concurrency: 1, discard: true },
+  );
   return PageMessage.CreatedView({ viewId });
 });
 
@@ -50,7 +58,7 @@ const applied = Effect.fn(function* applied(change: typeof VaultChange.Type) {
   const updatedAt = yield* Clock.currentTimeMillis;
   return yield* VaultChange.match(change, {
     Project: () => projectSavedIds(),
-    CreateView: ({ view }) => createView(view),
+    CreateView: ({ videoIds, view }) => createView(view, videoIds),
     SaveViews: ({ views }) => saveViews(views),
     RemoveView: ({ viewId }) => removeView(viewId),
     PurgeVideo: ({ videoId }) => purgeVideo(videoId),

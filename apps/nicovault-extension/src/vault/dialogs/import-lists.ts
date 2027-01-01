@@ -1,7 +1,7 @@
 import type { VideoRecord } from "@nicovault/schema";
 import { upsertVideos } from "@nicovault/storage";
 import type { ExtensionArea, VaultDb } from "@nicovault/storage";
-import { Array as Arr, Effect, Option, Ref, Schema, Stream, pipe } from "effect";
+import { Array as Arr, Effect, Ref, Schema, Stream, pipe } from "effect";
 import type { HttpClient } from "effect/http";
 import { Command } from "effect/ui";
 
@@ -63,21 +63,20 @@ const detailSteps = (
       Stream.concat(Stream.make(ImportMessage.FoundDetails({ total: videoIds.length })), details),
   );
 
-const nameOf = (source: typeof SourceList.Type): string =>
-  SourceList.match(source, { WatchLater: () => "あとで見る", Mylist: ({ name }) => name });
+export const nameOf = (source: typeof SourceList.Type): string =>
+  SourceList.match(source, {
+    Likes: () => "いいねした動画",
+    WatchLater: () => "あとで見る",
+    Mylist: ({ name }) => name,
+  });
 
 const troublesIn = (
   name: string,
-  unread: readonly string[],
+  troubles: readonly string[],
 ): readonly (typeof ImportMessage.Type)[] =>
   pipe(
-    Arr.head(unread),
-    Option.map((first) =>
-      ImportMessage.Troubled({
-        text: `${name}: ${unread.length.toLocaleString()} 件を読めませんでした ${first}`,
-      }),
-    ),
-    Option.toArray,
+    troubles,
+    Arr.map((trouble) => ImportMessage.Troubled({ text: `${name}: ${trouble}` })),
   );
 
 const stepsOf = (
@@ -92,8 +91,8 @@ const stepsOf = (
   return videosIn(source).pipe(
     Stream.tap(({ videos }) => upsertVideos(videos)),
     Stream.tap(({ videos }) => note(videos)),
-    Stream.flatMap(({ unread, videos }) =>
-      Stream.make(ImportMessage.Took({ count: videos.length }), ...troublesIn(name, unread)),
+    Stream.flatMap(({ troubles, videos }) =>
+      Stream.make(ImportMessage.Took({ count: videos.length }), ...troublesIn(name, troubles)),
     ),
     Stream.orElseSucceed(({ message }) => ImportMessage.Troubled({ text: `${name}: ${message}` })),
   );

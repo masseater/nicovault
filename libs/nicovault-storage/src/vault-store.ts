@@ -5,7 +5,7 @@ import type {
   ViewDefinition,
 } from "@nicovault/schema";
 import { VaultBackup, VaultSnapshot } from "@nicovault/schema";
-import { Array as Arr, Clock, Effect, Record, Schema, Stream, Struct, pipe } from "effect";
+import { Array as Arr, Clock, Effect, Order, Record, Schema, Stream, Struct, pipe } from "effect";
 
 import { mutations } from "./sync-channel.ts";
 import { OVERRIDES, PREDICATES, StoreName, VERDICTS, VIEWS, VaultDb } from "./vault-db.ts";
@@ -71,6 +71,12 @@ export const removeOverride = Effect.fn(function* removeOverride({
   yield* commit(deletes(OVERRIDES, [[viewId, videoId]]));
 });
 
+/** @hime5 storage.vault-store.newest-last */
+const inOrder = Order.mapInput(
+  Order.Number,
+  ({ order }: Pick<typeof ViewDefinition.Type, "order">) => order,
+);
+
 const rowsIn = Effect.fn(function* rowsIn(stores: readonly (typeof StoreName.Type)[]) {
   const database = yield* VaultDb;
   const found = yield* Effect.forEach(
@@ -79,6 +85,22 @@ const rowsIn = Effect.fn(function* rowsIn(stores: readonly (typeof StoreName.Typ
     { concurrency: "unbounded" },
   );
   return yield* pipe(found, Record.fromEntries, Schema.decodeEffect(PartialSnapshot));
+});
+
+export const viewChoicesFor = Effect.fn(function* viewChoicesFor(videoId: string) {
+  const { overrides = [], views = [] } = yield* rowsIn([VIEWS, OVERRIDES]);
+  const inside = new Set(
+    pipe(
+      overrides,
+      Arr.filter((known) => known.videoId === videoId && known.decision === "pin"),
+      Arr.map(({ viewId }) => viewId),
+    ),
+  );
+  return pipe(
+    views,
+    Arr.sortBy(inOrder),
+    Arr.map(({ name, viewId }) => ({ viewId, name, isInside: inside.has(viewId) })),
+  );
 });
 
 export const snapshotsOf = (

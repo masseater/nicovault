@@ -72,13 +72,13 @@ const KIND_NAMES: Readonly<Record<Expr["_tag"], string>> = {
 const UNPICKED = "";
 
 /** @hime5 extension.condition-editor.kinds */
-const KINDS: readonly Choice<Kind | typeof UNPICKED>[] = [
-  { value: UNPICKED, label: "＋ 条件" },
-  ...pipe(
-    Record.keys(STARTERS),
-    Arr.map((kind) => ({ value: kind, label: KIND_NAMES[kind] })),
-  ),
-];
+const KINDS: readonly Choice<Kind>[] = pipe(
+  Record.keys(STARTERS),
+  Arr.map((kind) => ({ value: kind, label: KIND_NAMES[kind] })),
+);
+
+/** @hime5 extension.condition-editor.nested-label */
+const NESTED_LABEL = "＋ 条件";
 
 /** @hime5 extension.condition-editor.top */
 const TOP: readonly number[] = [];
@@ -87,16 +87,18 @@ const TOP: readonly number[] = [];
 const JOINABLE = 2;
 
 /** @stability experimental */
-export type TreeEditing<Msg> = Editing<Msg> & Readonly<{ root: Expr }>;
+export type TreeEditing<Msg> = Editing<Msg> & Readonly<{ root: Expr; adder: string }>;
 
 const Adder = <Msg>(
-  { html, onChange, root }: TreeEditing<Msg>,
+  { adder, html, onChange, root }: TreeEditing<Msg>,
   group: readonly number[],
-): ReturnType<Html.H<Msg>["select"]["attr"]> =>
-  ChoiceField({
+): ReturnType<Html.H<Msg>["select"]["attr"]> => {
+  const label = Arr.match(group, { onEmpty: () => adder, onNonEmpty: () => NESTED_LABEL });
+  const choices: readonly Choice<Kind | typeof UNPICKED>[] = [{ value: UNPICKED, label }, ...KINDS];
+  return ChoiceField({
     html,
     label: "条件を足す",
-    choices: KINDS,
+    choices,
     value: UNPICKED,
     onPick: (kind) => {
       if (kind === UNPICKED) {
@@ -105,6 +107,7 @@ const Adder = <Msg>(
       return onChange(addRow(root, group, STARTERS[kind]));
     },
   }).class("adder");
+};
 
 const JoinField = <Msg>({
   group,

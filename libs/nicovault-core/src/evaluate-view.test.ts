@@ -249,7 +249,7 @@ describe("the filter of a view", () => {
 });
 
 describe("the order of a view", () => {
-  it("lists pinned videos first and then the newest", () => {
+  it("lists the newest first, also among the videos added by hand", () => {
     const videos = pipe(
       [
         { videoId: "sm1", savedAt: 1 },
@@ -269,6 +269,6 @@ describe("the order of a view", () => {
       Arr.map(({ video }) => video.videoId),
     );
 
-    expect(order).toStrictEqual(["sm1", "sm3", "sm2"]);
+    expect(order).toStrictEqual(["sm3", "sm2", "sm1"]);
   });
 });

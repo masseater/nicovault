@@ -2,8 +2,9 @@ import type { Html } from "effect/ui/html";
 
 /** @hime5 extension.icon.shapes */
 const SHAPES = {
-  pin: "M9 3h6l-1 7 3 3H7l3-3zM12 13v8",
-  block: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.6 5.6l12.8 12.8",
+  addToView: "M4 6h16M4 12h9M4 18h9M18 13v8M14 17h8",
+  remove: "M4 6h16M4 12h9M4 18h9M14 17h8",
+  undo: "M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-2",
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
   close: "M6 6l12 12M18 6 6 18",
   plus: "M12 5v14M5 12h14",

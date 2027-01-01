@@ -169,3 +169,66 @@
     outline-offset: 2px;
   }
 }
+
+.nicovault-picker {
+  position: fixed;
+  inset: auto;
+  inline-size: max-content;
+  max-inline-size: 320px;
+  padding: 12px;
+  margin: 0;
+  font-size: 13px;
+  color: oklch(26% 0 0);
+  background: oklch(99% 0 0);
+  border: 1px solid oklch(86% 0 0);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px oklch(0% 0 0 / 18%);
+
+  & > p {
+    margin: 0;
+    font-weight: 700;
+  }
+
+  & > .nicovault-trouble {
+    font-weight: 400;
+    color: oklch(50% 0.19 27);
+    overflow-wrap: anywhere;
+  }
+
+  & > * + * {
+    margin-block-start: 8px;
+  }
+}
+
+.nicovault-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-block-size: 240px;
+  overflow-y: auto;
+}
+
+.nicovault-view {
+  min-block-size: 32px;
+  padding-inline: 12px;
+  font-size: 13px;
+  color: inherit;
+  cursor: pointer;
+  background: oklch(94% 0 0);
+  border: 0;
+  border-radius: 6px;
+
+  &:hover {
+    background: oklch(89% 0 0);
+  }
+
+  &:focus-visible {
+    outline: 2px solid oklch(60% 0.19 255);
+    outline-offset: -2px;
+  }
+
+  &[aria-pressed="true"] {
+    color: oklch(99% 0 0);
+    background: oklch(26% 0 0);
+  }
+}

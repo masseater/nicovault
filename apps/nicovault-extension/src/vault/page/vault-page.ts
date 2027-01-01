@@ -40,13 +40,16 @@ export const VaultPage = VaultPageDef.make({
   ],
   update: {
     ChoseView: (step, { viewId }) => step.evolve({ viewId, tab: MATCHED, problem: "" }),
-    RequestedView: (step, { view }) =>
-      step.run(ChangeVault.make({ change: { _tag: "CreateView", view } })),
+    RequestedView: (step, { videoIds, view }) =>
+      step.run(ChangeVault.make({ change: { _tag: "CreateView", view, videoIds } })),
+    ChoseVideo: (step, { video }) => step.evolve({ adding: Option.some(video) }),
+    ClosedAdding: (step) => step.evolve({ adding: Option.none() }),
     CreatedView: (step, { viewId }) =>
       step.evolve({
         viewId,
         tab: MATCHED,
         problem: "",
+        adding: Option.none(),
         drafts: Record.remove(ALL_VIDEOS.viewId),
       }),
     EditedView: (step, { view }) => {

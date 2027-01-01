@@ -5,6 +5,7 @@ import { IconButton } from "#/vault/parts/index.ts";
 import { PageMessage } from "#/vault/state/index.ts";
 import type { Showing } from "#/vault/state/index.ts";
 
+import { AddToView } from "./add-to-view.ts";
 import { ConfirmQuestion } from "./confirm-question.ts";
 import { GateBar } from "./gate-bar.ts";
 import { VaultPageDef } from "./page-def.ts";
@@ -29,6 +30,7 @@ export const PageBody = VaultPageDef.fragment((html, showed: Showing) => {
       Str.isNonEmpty(model.notice) &&
         html.div.class("notice").attr("role", "status").children(model.notice, dismiss),
       ...ConfirmQuestion(html, model),
+      ...AddToView(html, showed),
       PageDialogs(html, showed),
     );
 });

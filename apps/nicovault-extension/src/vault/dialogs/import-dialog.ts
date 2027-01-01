@@ -7,7 +7,7 @@ import { Html } from "effect/ui/html";
 import { SourceList } from "#/niconico/index.ts";
 import { Modal, TextButton } from "#/vault/parts/index.ts";
 
-import { ImportLists } from "./import-lists.ts";
+import { ImportLists, nameOf } from "./import-lists.ts";
 import { ImportMessage } from "./import-message.ts";
 import { ReadMylists } from "./read-mylists.ts";
 
@@ -39,6 +39,9 @@ const ONE = 1;
 /** @hime5 extension.import-dialog.watch-later */
 const WATCH_LATER = "watch-later";
 
+/** @hime5 extension.import-dialog.likes */
+const LIKES = "likes";
+
 /** @hime5 nicovault-extension.vault.dialogs.import-dialog.import-dialog-def */
 const ImportDialogDef = Html.component({
   name: "ImportDialog",
@@ -59,6 +62,7 @@ const ImportDialogDef = Html.component({
 
 const keyOf = (source: typeof SourceList.Type): string =>
   SourceList.match(source, {
+    Likes: () => LIKES,
     WatchLater: () => WATCH_LATER,
     Mylist: ({ id }) => `mylist-${String(id)}`,
   });
@@ -70,7 +74,11 @@ const sourcesIn = (lists: Lists): readonly (typeof SourceList.Type)[] =>
     AsyncResult.value(lists),
     Option.match({
       onNone: () => [],
-      onSome: (mylists) => [SourceList.cases.WatchLater.make({}), ...mylists],
+      onSome: (mylists) => [
+        SourceList.cases.Likes.make({}),
+        SourceList.cases.WatchLater.make({}),
+        ...mylists,
+      ],
     }),
   );
 
@@ -80,23 +88,22 @@ const chosenOf = (lists: Lists, skipped: readonly string[]): readonly (typeof So
     Arr.filter((source) => !skipped.includes(keyOf(source))),
   );
 
+const countOf = (source: typeof SourceList.Type): string =>
+  SourceList.match(source, {
+    Likes: () => "",
+    WatchLater: () => "",
+    Mylist: ({ count }) => count.toLocaleString(),
+  });
+
 const ListChoice = ImportDialogDef.fragment(
-  (
-    html,
-    {
-      count,
-      name,
-      source,
-    }: Readonly<{ name: string; count: string; source: typeof SourceList.Type }>,
-    skipped: readonly string[],
-  ) => {
+  (html, source: typeof SourceList.Type, skipped: readonly string[]) => {
     const key = keyOf(source);
     const box = html.input
       .attr("type", "checkbox")
       .checked(!skipped.includes(key))
       .on("change", ImportMessage.ToggledList({ key }));
-    const label = html.span.class("list-name").children(name);
-    const number = html.span.class("count").children(count);
+    const label = html.span.class("list-name").children(nameOf(source));
+    const number = html.span.class("count").children(countOf(source));
     return html.li.key(key).children(html.label.class("list-choice").children(box, label, number));
   },
 );
@@ -133,20 +140,9 @@ const Choosing = ImportDialogDef.fragment(
       onSuccess: ({ value }) => [
         AllChoice(html, skipped),
         html.ul.class("list-choices").children(
-          ListChoice(
-            html,
-            { name: "あとで見る", count: "", source: { _tag: "WatchLater" } },
-            skipped,
-          ),
-          ...pipe(
-            value,
-            Arr.map((source) =>
-              ListChoice(
-                html,
-                { name: source.name, count: source.count.toLocaleString(), source },
-                skipped,
-              ),
-            ),
+          pipe(
+            [SourceList.cases.Likes.make({}), SourceList.cases.WatchLater.make({}), ...value],
+            Arr.map((source) => ListChoice(html, source, skipped)),
           ),
         ),
         html.label

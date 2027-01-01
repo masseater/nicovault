@@ -4,13 +4,13 @@ import { Array as Arr, Function as Fn, Option, Order, Record, Schema, pipe } fro
 
 import { EMPTY, completed } from "#/vault/conditions/index.ts";
 import type { ViewEntry, Evaluated, Snapshot, View } from "#/vault/data/index.ts";
-import { evaluated } from "#/vault/data/index.ts";
+import { ALL_VIDEOS_ID, evaluated } from "#/vault/data/index.ts";
 
-import { DialogName, DraftView, Question } from "./page-message.ts";
+import { Adding, DialogName, DraftView, Question } from "./page-message.ts";
 
 /** @hime5 extension.page-model.all-videos */
 export const ALL_VIDEOS: View = {
-  viewId: "all",
+  viewId: ALL_VIDEOS_ID,
   name: "すべての動画",
   order: 0,
   deterministic: EMPTY,
@@ -30,6 +30,7 @@ export const PageModel = Schema.Struct({
   showsPending: Schema.Boolean,
   dialog: Schema.OptionFromNullOr(DialogName),
   question: Schema.OptionFromNullOr(Question),
+  adding: Schema.OptionFromNullOr(Adding),
   checks: JudgmentCheck.pipe(Schema.Array, Schema.OptionFromNullOr),
   problem: Schema.String,
   notice: Schema.String,
@@ -47,6 +48,7 @@ export const FIRST_MODEL: typeof PageModel.Type = {
   showsPending: false,
   dialog: Option.none(),
   question: Option.none(),
+  adding: Option.none(),
   checks: Option.none(),
   problem: "",
   notice: "",
@@ -162,3 +164,12 @@ export const entriesIn = (showed: Showing): readonly ViewEntry[] => {
   }
   return result[model.tab];
 };
+
+/** @hime5 extension.page-model.next-order */
+const NEXT_ORDER = 1;
+
+export const blankView = ({ views }: Snapshot): View => ({
+  ...ALL_VIDEOS,
+  name: "新しいビュー",
+  order: views.length + NEXT_ORDER,
+});

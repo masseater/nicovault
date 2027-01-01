@@ -4,12 +4,14 @@ import { Array as Arr, Effect, Option, Queue, Schema, Stream, pipe } from "effec
 import { videoIn } from "./find-video.ts";
 import { IMPORT, OPEN } from "./place-buttons.ts";
 import { videoOf } from "./vault-button.ts";
+import { pickedBy } from "./view-picker.ts";
 
 /** @hime5 extension.page-presses.press */
 export const Press = Schema.TaggedUnion({
   Toggled: { videoId: Schema.String },
   Opened: {},
   Imported: {},
+  Placed: { viewId: Schema.String, videoId: Schema.String, isInside: Schema.Boolean },
 });
 
 /** @hime5 extension.page-presses.kinds */
@@ -53,6 +55,12 @@ const ownPress = (event: Event): Option.Option<typeof Press.Type> => {
       pipe(
         within(event, `.${IMPORT}`),
         Option.map(() => Press.cases.Imported.make({})),
+      ),
+    ),
+    Option.orElse(() =>
+      pipe(
+        within(event, ".nicovault-view"),
+        Option.map((view) => Press.cases.Placed.make(pickedBy(view))),
       ),
     ),
   );

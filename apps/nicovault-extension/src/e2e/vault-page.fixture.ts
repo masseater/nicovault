@@ -64,7 +64,7 @@ const fill = (page: Page, label: string, text: string): Effect.Effect<void> =>
   act(() => page.getByLabel(label, { exact: true }).fill(text));
 
 export const matchedCount = (page: Page): Effect.Effect<string> =>
-  act(() => page.locator(".tab", { hasText: "採用" }).locator(".count").textContent()).pipe(
+  act(() => page.locator(".tab", { hasText: "動画" }).locator(".count").textContent()).pipe(
     Effect.map(String),
   );
 
@@ -109,7 +109,7 @@ export const judgedView = Effect.gen(function* judgedView() {
     fill(page, "API トークン", TOKEN),
     press(page, "保存して通信を許可"),
     press(page, "ビューを作る"),
-    press(page, "＋ AI で判定する条件"),
+    press(page, "＋ AI で選ぶ条件"),
     fill(page, "名前", "BGM 適性"),
     fill(page, "問い", "作業中に流しても気が散らない音楽か"),
     press(page, "追加"),

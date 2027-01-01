@@ -692,12 +692,13 @@ ol {
   text-decoration: underline;
 }
 
-.tile-title .icon {
-  inline-size: 13px;
-  block-size: 13px;
-  margin-inline-end: 3px;
+.by-hand {
+  padding-inline: 5px;
+  margin-inline-end: 6px;
+  font-size: 11px;
   color: var(--accent);
-  vertical-align: -2px;
+  border: 1px solid currentcolor;
+  border-radius: 4px;
 }
 
 .tile-owner {

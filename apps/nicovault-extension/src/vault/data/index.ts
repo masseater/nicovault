@@ -12,5 +12,5 @@ export { WatchVault } from "./watch-vault.ts";
  * @stability experimental
  */
 export const dataLayer = watchAiStatusLayer.pipe(Layer.merge(watchVaultLayer));
-export { evaluated, isJudged, planned } from "./derive.ts";
+export { ALL_VIDEOS_ID, evaluated, isJudged, isManual, isPutIn, planned } from "./derive.ts";
 export type { Evaluated, Snapshot, View, ViewEntry } from "./derive.ts";

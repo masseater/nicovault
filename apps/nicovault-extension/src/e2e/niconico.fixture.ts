@@ -10,6 +10,7 @@ const NICONICO: ReadonlySet<string> = new Set(["www.nicovideo.jp", "nvapi.nicovi
 const WATCH_PAGE = `<!doctype html><title>watch</title>
 <header class="nico-CommonHeaderRoot"><div>niconico</div><div>ログイン</div></header>
 <div><div data-element-area="video_information" data-element-name="follow"><button>フォロー</button></div></div>
+<button onclick="fetch('https://nvapi.nicovideo.jp/v1/users/me/likes/items?videoId=sm9', { method: 'POST' })">いいね！</button>
 <button data-element-name="mylist" onclick="document.title = 'native'">マイリスト</button>`;
 
 /** @hime5 extension.e2e.list-page */
@@ -70,9 +71,32 @@ const hiddenItem = (videoId: string): unknown => ({
   video: { ...VIDEO, title: "非公開動画", owner: NOBODY },
 });
 
+export const likedItem = (videoId: string, likedAt: string): unknown => ({
+  status: "public",
+  likedAt,
+  thanksMessage: NOTHING,
+  video: { ...VIDEO, id: videoId, title: `動画 ${videoId}`, owner: { id: "4", name: "中の" } },
+});
+
+/** @hime5 extension.e2e.cut-short */
+const CUT_SHORT = {
+  hasNext: true,
+  canGetNextPage: false,
+  getNextPageNgReason: "REGULAR_USER_LIMIT_EXCEEDED",
+};
+
 /** @hime5 extension.e2e.own-lists */
 const OWN_LISTS: Readonly<Record<string, unknown>> = {
+  items: {},
+  likes: {
+    items: [
+      likedItem("sm2", "2024-02-13T09:56:10+09:00"),
+      likedItem("sm8", "2024-02-12T09:56:10+09:00"),
+    ],
+    summary: CUT_SHORT,
+  },
   mylists: {
+    mylistId: 30,
     mylists: [
       { id: 7, name: "作業用", itemsCount: 4 },
       { id: 8, name: "壊れた一覧", itemsCount: 1 },

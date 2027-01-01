@@ -5,6 +5,7 @@ import { Array as Arr, Clock, Effect, Option, Schema, Stream, pipe } from "effec
 import { HttpClientResponse } from "effect/http";
 import type { HttpClient } from "effect/http";
 
+import { LIKES_PATH, likesPage, readLiked } from "./fetch-likes.ts";
 import { API, apiClient } from "./niconico-client.ts";
 
 /** @hime5 extension.fetch-lists.page-size */
@@ -25,6 +26,7 @@ const Mylist = Schema.Struct({
 
 /** @hime5 extension.fetch-lists.source-list */
 export const SourceList = Schema.TaggedUnion({
+  Likes: {},
   WatchLater: {},
   Mylist: { id: Schema.Int, name: Schema.String, count: Schema.Int },
 });
@@ -36,6 +38,9 @@ const MylistsResponse = Schema.Struct({
 
 /** @hime5 extension.fetch-lists.page */
 const Page = Schema.Struct({ items: Schema.Array(Schema.Unknown), hasNext: Schema.Boolean });
+
+/** @hime5 extension.fetch-lists.found */
+type Found = typeof Page.Type & Readonly<{ cut: readonly string[] }>;
 
 /** @hime5 extension.fetch-lists.mylist-response */
 const MylistResponse = Schema.Struct({ data: Schema.Struct({ mylist: Page }) });
@@ -63,7 +68,8 @@ export class ListUnread extends taggedError<ListUnread, { readonly brand: unique
   { message: Schema.String },
 ) {}
 
-const mylistPage = Effect.fn(function* mylistPage(path: string, page: number) {
+/** @stability unstable */
+export const mylistPage = Effect.fn(function* mylistPage(path: string, page: number) {
   const client = yield* apiClient;
   const response = yield* client.get(`${API}${path}`, { urlParams: { page, pageSize: PAGE_SIZE } });
   const { data } = yield* response.pipe(HttpClientResponse.schemaBodyJson(MylistResponse));
@@ -81,15 +87,19 @@ const watchLaterPage = Effect.fn(function* watchLaterPage(path: string, page: nu
 
 const pathOf = (source: typeof SourceList.Type): string =>
   SourceList.match(source, {
+    Likes: () => LIKES_PATH,
     WatchLater: () => "/v1/users/me/watch-later",
     Mylist: ({ id }) => `/v1/users/me/mylists/${String(id)}`,
   });
 
+const uncut = ({ hasNext, items }: typeof Page.Type): Found => ({ hasNext, items, cut: [] });
+
 const pageOf = Effect.fn(function* pageOf(source: typeof SourceList.Type, page: number) {
   const path = pathOf(source);
   const read = SourceList.match(source, {
-    WatchLater: () => watchLaterPage(path, page),
-    Mylist: () => mylistPage(path, page),
+    Likes: () => likesPage(path, page),
+    WatchLater: () => watchLaterPage(path, page).pipe(Effect.map(uncut)),
+    Mylist: () => mylistPage(path, page).pipe(Effect.map(uncut)),
   });
   return yield* read.pipe(
     Effect.mapError(({ message }) =>
@@ -100,10 +110,24 @@ const pageOf = Effect.fn(function* pageOf(source: typeof SourceList.Type, page: 
 
 const decodeItem = Schema.decodeUnknownResult(ListItem);
 
+const readerOf = (source: typeof SourceList.Type): typeof readLiked => {
+  if (SourceList.guards.Likes(source)) {
+    return readLiked;
+  }
+  return (item) => decodeItem(item);
+};
+
+const unreadText = (unread: readonly string[]): readonly string[] =>
+  pipe(
+    Arr.head(unread),
+    Option.map((first) => `${unread.length.toLocaleString()} 件を読めませんでした ${first}`),
+    Option.toArray,
+  );
+
 /** @hime5 extension.fetch-lists.listed */
 export type Listed = Readonly<{
   videos: readonly (typeof VideoRecord.Type)[];
-  unread: readonly string[];
+  troubles: readonly string[];
 }>;
 
 /** @stability unstable */
@@ -113,12 +137,9 @@ export const videosIn = (
   Stream.paginate(
     FIRST_PAGE,
     Effect.fn(function* paged(page) {
-      const { hasNext, items } = yield* pageOf(source, page);
+      const { cut, hasNext, items } = yield* pageOf(source, page);
       const at = yield* Clock.currentTimeMillis;
-      const decoded = pipe(
-        items,
-        Arr.map((item) => decodeItem(item)),
-      );
+      const decoded = pipe(items, Arr.map(readerOf(source)));
       const videos = pipe(
         decoded,
         Arr.getSuccesses,
@@ -133,6 +154,6 @@ export const videosIn = (
         Option.some(page + NEXT),
         Option.filter(() => hasNext),
       );
-      return [[{ videos, unread }], following] as const;
+      return [[{ videos, troubles: [...unreadText(unread), ...cut] }], following] as const;
     }),
   );

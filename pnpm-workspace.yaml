@@ -57,6 +57,7 @@ allowBuilds:
 audit:
   ignorePrune: true
 patchedDependencies:
+  "@r_masseater/dorvelin@0.4.0": patches/dorvelin.patch # exit: npm:@r_masseater/dorvelin@>0.4.0
   "@effect/tsgo@0.81.1": patches/effect-tsgo.patch # exit: npm:@effect/tsgo@>0.81.1
   "effect@^4.2.2": patches/effect.patch # exit: npm:effect@>=4.3.0
 minimumReleaseAgeExcludePrune: true

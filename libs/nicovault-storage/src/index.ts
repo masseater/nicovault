@@ -12,6 +12,7 @@ export {
   saveVerdicts,
   saveViews,
   snapshotsOf,
+  viewChoicesFor,
 } from "./vault-store.ts";
 export {
   projectSavedIds,
