@@ -81,7 +81,7 @@ const OwnActions = (html: PageHtml, showed: Showing): readonly Content[] => {
   const { name, viewId } = view;
   const copied = {
     ...evaluable(view),
-    name: `${name} のコピー`,
+    name: `${name}のコピー`,
     order: snapshot.views.length + LATER,
   };
   return [
