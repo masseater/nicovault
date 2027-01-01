@@ -1,7 +1,6 @@
 import { Layer } from "effect";
 
 import { changeAiConfigLayer } from "./change-ai-config.ts";
-import { importListsLayer } from "./import-lists.ts";
 import { readMylistsLayer } from "./read-mylists.ts";
 import { changePredicateLayer } from "./save-predicate.ts";
 
@@ -15,7 +14,6 @@ export { SettingsDialog } from "./settings-dialog.ts";
  */
 export const dialogsLayer = Layer.mergeAll(
   changeAiConfigLayer,
-  importListsLayer,
   readMylistsLayer,
   changePredicateLayer,
 );

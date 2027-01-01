@@ -104,7 +104,10 @@ const browser = Effect.acquireRelease(
       locale: "ja-JP",
       viewport: { width: 1280, height: 800 },
       ignoreDefaultArgs: ["--disable-extensions"],
-      args: ["--enable-unsafe-extension-debugging"],
+      args: [
+        "--enable-unsafe-extension-debugging",
+        "--host-resolver-rules=MAP *.nicovideo.jp ~NOTFOUND",
+      ],
     }),
   ),
   (context) => act(() => context.close()),

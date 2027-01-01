@@ -32,7 +32,7 @@ export const saveDraftLayer = SaveDraft.toLayer(
           return PageMessage.DidWork();
         },
         Effect.orElseSucceed(() =>
-          PageMessage.FailedWork({ text: "ビューを保存できませんでした" }),
+          PageMessage.FailedWork({ text: "リストを保存できませんでした" }),
         ),
         Effect.provideContext(context),
       ),

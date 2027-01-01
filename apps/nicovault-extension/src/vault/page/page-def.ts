@@ -1,6 +1,12 @@
 import { Html } from "effect/ui/html";
 
-import { WatchAiStatus, WatchFollowing, WatchVault } from "#/vault/data/index.ts";
+import {
+  WatchAiStatus,
+  WatchFollowing,
+  WatchImport,
+  WatchPlays,
+  WatchVault,
+} from "#/vault/data/index.ts";
 import { PageMessage, PageModel } from "#/vault/state/index.ts";
 
 /**
@@ -14,6 +20,8 @@ export const VaultPageDef = Html.component({
   queries: {
     vault: { query: WatchVault, args: () => ({}) },
     following: { query: WatchFollowing, args: () => ({}) },
+    imported: { query: WatchImport, args: () => ({}) },
+    plays: { query: WatchPlays, args: () => ({}) },
     status: { query: WatchAiStatus, args: () => ({}) },
   },
 });

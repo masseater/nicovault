@@ -25,7 +25,7 @@ const SAMPLE = 5;
 const FINISHED = 3;
 
 /** @hime5 extension.e2e.judgment.sample-button */
-const SAMPLE_BUTTON = "サンプル 5 件をテスト判定";
+const SAMPLE_BUTTON = "5 本で試す";
 
 layer(allowedExtension, { buildPerTest: true, excludeTestServices: true })("judgment", (it) => {
   it.effect(
@@ -37,6 +37,7 @@ layer(allowedExtension, { buildPerTest: true, excludeTestServices: true })("judg
       yield* steps([
         choose(page, "すべての動画"),
         choose(page, VIEW_NAME),
+        act(() => page.locator(".rules-open").click()),
         act(() => slider.press("ArrowLeft")),
         settle,
       ]);
@@ -51,7 +52,11 @@ layer(allowedExtension, { buildPerTest: true, excludeTestServices: true })("judg
     Effect.fn(function* sampled() {
       const { asked } = yield* Extension;
       const page = yield* judgedView;
-      yield* steps([press(page, SAMPLE_BUTTON), shown(page, "未判定 15 件"), settle]);
+      yield* steps([
+        press(page, SAMPLE_BUTTON),
+        shown(page, "AI がまだ見ていない動画 15 本"),
+        settle,
+      ]);
       const sent = yield* Ref.get(asked);
       const matched = yield* matchedCount(page, String(SAMPLE));
 
@@ -70,7 +75,7 @@ layer(allowedExtension, { buildPerTest: true, excludeTestServices: true })("verd
       const page = yield* judgedView;
       yield* Ref.set(answerable, FINISHED);
       yield* steps([
-        press(page, "未判定 20 件を許可して判定実行"),
+        press(page, "20 本を AI に確認してもらう"),
         shown(page, "3 / 20"),
         press(page, "中断"),
       ]);
@@ -88,12 +93,12 @@ layer(allowedExtension, { buildPerTest: true, excludeTestServices: true })("verd
     "writes a backup without keys that restores every store",
     Effect.fn(function* restored() {
       const page = yield* judgedView;
-      yield* steps([press(page, SAMPLE_BUTTON), shown(page, "未判定 15 件")]);
+      yield* steps([press(page, SAMPLE_BUTTON), shown(page, "AI がまだ見ていない動画 15 本")]);
       const first = yield* exported(page);
+      yield* choose(page, "すべての動画");
       const removal = page.getByRole("article", { name: "動画 20", exact: true });
       yield* steps([
         press(removal, "NicoVault から削除"),
-        press(page.getByRole("dialog"), "削除"),
         act(() => removal.waitFor({ state: "detached" })),
         restore(page, first),
         act(() => removal.waitFor()),

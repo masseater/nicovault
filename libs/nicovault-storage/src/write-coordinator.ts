@@ -16,7 +16,7 @@ import { OVERRIDES, PREDICATES, VERDICTS, VIDEOS, VIEWS, VaultDb } from "./vault
 import type { Change, StoreName } from "./vault-db.ts";
 
 /** @hime5 storage.write-coordinator.write-lock */
-const WRITE_LOCK = "nicovault-write";
+export const WRITE_LOCK = "nicovault-write";
 
 const locked = exclusively(WRITE_LOCK);
 
@@ -46,7 +46,7 @@ export const commit = Effect.fn(function* commit(changes: readonly Change[]) {
   );
 });
 
-const project = Effect.fn(function* project() {
+export const project = Effect.fn(function* project() {
   const database = yield* VaultDb;
   const keys = yield* database.keys(VIDEOS);
   yield* pipe(keys, Arr.filter(Str.isString), writeSavedIds);
@@ -79,17 +79,21 @@ export const removeVideo = Effect.fn(function* removeVideo(videoId: string) {
   yield* project();
 }, locked);
 
-export const markGone = Effect.fn(function* markGone(videoId: string) {
+const goneNow = Effect.fn(function* goneNow(videoId: string) {
   const database = yield* VaultDb;
   const stored = yield* database.row(VIDEOS, videoId);
   const updatedAt = yield* Clock.currentTimeMillis;
-  const gone = pipe(
+  return pipe(
     stored,
     Option.flatMap(Schema.decodeUnknownOption(VideoRecord)),
     Option.map((known) => ({ ...known, updatedAt, isDeletedOnRemote: true })),
     Option.toArray,
   );
-  yield* commit(puts(VIDEOS, gone));
+});
+
+export const markGone = Effect.fn(function* markGone(videoIds: readonly string[]) {
+  const gone = yield* Effect.forEach(videoIds, goneNow, { concurrency: 1 });
+  yield* commit(puts(VIDEOS, Arr.flatten(gone)));
 }, locked);
 
 export const refreshVideos = Effect.fn(function* refreshVideos(
@@ -104,24 +108,6 @@ export const refreshVideos = Effect.fn(function* refreshVideos(
   );
   const merged = yield* Effect.forEach(known, mergedWithStored, { concurrency: 1 });
   yield* commit(puts(VIDEOS, merged));
-}, locked);
-
-const isOfVideo =
-  (videoId: string) =>
-  (key: IDBValidKey): boolean =>
-    Arr.isArray(key) && pipe(key, Arr.contains<IDBValidKey>(videoId));
-
-export const purgeVideo = Effect.fn(function* purgeVideo(videoId: string) {
-  const database = yield* VaultDb;
-  const verdicts = yield* database.keysIn({ store: VERDICTS, name: "by_videoId", key: videoId });
-  const overrides = yield* database.keys(OVERRIDES);
-  const ofVideo = pipe(overrides, Arr.filter(isOfVideo(videoId)));
-  yield* commit([
-    ...deletes(VIDEOS, [videoId]),
-    ...deletes(VERDICTS, verdicts),
-    ...deletes(OVERRIDES, ofVideo),
-  ]);
-  yield* project();
 }, locked);
 
 const fresher = Effect.fn(function* fresher<Row>({

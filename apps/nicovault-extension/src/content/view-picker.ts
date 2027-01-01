@@ -1,24 +1,22 @@
+import { LONGEST_NAME } from "@nicovault/schema";
 import type { ViewChoice } from "@nicovault/schema";
-import { Array as Arr, Number as Num, Option, pipe } from "effect";
+import { Array as Arr, Number as Num, Option, String as Str, pipe } from "effect";
+
+import { made } from "./make-element.ts";
 
 type Choice = typeof ViewChoice.Type;
 
 /** @hime5 extension.view-picker.gap */
 const GAP = 8;
 
-const made = (kind: "div" | "p", text: string): HTMLElement => {
-  const element = globalThis.document.createElement(kind);
-  element.textContent = text;
-  return element;
-};
-
-const chip = (videoId: string, { isInside, name, viewId }: Choice): HTMLButtonElement => {
-  const button = globalThis.document.createElement("button");
-  button.type = "button";
+const rowOf = (videoId: string, { isInside, name, viewId }: Choice): HTMLButtonElement => {
+  const button = made("button", {
+    type: "button",
+    "data-nicovault-video": videoId,
+    "data-nicovault-view": viewId,
+    "aria-pressed": String(isInside),
+  });
   button.className = "nicovault-view";
-  button.dataset["nicovaultVideo"] = videoId;
-  button.dataset["nicovaultView"] = viewId;
-  button.setAttribute("aria-pressed", String(isInside));
   button.textContent = name;
   return button;
 };
@@ -57,7 +55,7 @@ const settledBy = (panel: HTMLElement, videoId: string): HTMLElement => {
 };
 
 const opened = (videoId: string, children: readonly HTMLElement[]): HTMLElement => {
-  const panel = made("div", "");
+  const panel = made("div", {});
   panel.className = "nicovault-picker";
   panel.popover = "auto";
   panel.append(...children);
@@ -65,6 +63,9 @@ const opened = (videoId: string, children: readonly HTMLElement[]): HTMLElement 
     if (event.newState === "closed") {
       panel.remove();
     }
+  });
+  panel.addEventListener("keydown", (event) => {
+    event.stopPropagation();
   });
   globalThis.document.body.append(panel);
   panel.showPopover();
@@ -76,27 +77,105 @@ const current = (): Option.Option<HTMLElement> =>
     globalThis.document.querySelector<HTMLElement>(".nicovault-picker:popover-open"),
   );
 
-export const showViews = (videoId: string, views: readonly Choice[]): Option.Option<HTMLElement> =>
+const folded = (text: string): string => pipe(text, Str.normalize("NFKC"), Str.toLowerCase);
+
+/** @hime5 nicovault-extension.content.view-picker.parts */
+type Parts = Readonly<{
+  field: HTMLInputElement;
+  rows: readonly HTMLButtonElement[];
+  create: HTMLButtonElement;
+}>;
+
+const narrowed = ({ create, field, rows }: Parts): readonly HTMLButtonElement[] => {
+  const name = Str.trim(field.value);
+  const shown = pipe(
+    rows,
+    Arr.filter((row) => {
+      row.hidden = !pipe(folded(row.textContent), Str.includes(folded(name)));
+      return !row.hidden;
+    }),
+  );
+  const isKnown = pipe(
+    rows,
+    Arr.some((row) => folded(row.textContent) === folded(name)),
+  );
+  create.hidden = Str.isEmpty(name) || isKnown;
+  create.dataset["nicovaultName"] = name;
+  create.textContent = `「${name}」を作って追加`;
+  return shown;
+};
+
+const entered = (parts: Parts): void => {
+  const shown = narrowed(parts);
+  const first = pipe(
+    Arr.head(shown),
+    Option.getOrElse(() => parts.create),
+  );
+  if (Str.isNonEmpty(Str.trim(parts.field.value))) {
+    first.click();
+  }
+};
+
+const formOf = (parts: Parts): HTMLElement => {
+  narrowed(parts);
+  const form = made("form", {});
+  form.className = "nicovault-form";
+  form.append(parts.field);
+  parts.field.addEventListener("input", () => {
+    narrowed(parts);
+  });
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    entered(parts);
+  });
+  return form;
+};
+
+const chooser = (videoId: string, views: readonly Choice[]): readonly HTMLElement[] => {
+  const field = made("input", {
+    type: "text",
+    maxlength: String(LONGEST_NAME),
+    placeholder: "リストを探す、新しく作る",
+    "aria-label": "リストを探す、新しく作る",
+  });
+  field.className = "nicovault-name";
+  const rows = pipe(
+    views,
+    Arr.map((choice) => rowOf(videoId, choice)),
+  );
+  const create = made("button", {
+    type: "button",
+    "data-nicovault-video": videoId,
+  });
+  create.className = "nicovault-create";
+  const list = made("div", {});
+  list.className = "nicovault-views";
+  list.append(...rows);
+  return [formOf({ field, rows, create }), list, create];
+};
+
+export const hideViews = (): Option.Option<HTMLElement> =>
   pipe(
-    Option.some(views),
-    Option.filter(Arr.isReadonlyArrayNonEmpty),
-    Option.map((choices) => {
-      const row = made("div", "");
-      row.className = "nicovault-views";
-      row.append(
-        ...pipe(
-          choices,
-          Arr.map((choice) => chip(videoId, choice)),
-        ),
-      );
-      return opened(videoId, [made("p", "ビューに追加"), row]);
+    current(),
+    Option.map((panel) => {
+      panel.remove();
+      return panel;
     }),
   );
 
+/** @stability unstable */
+export const showViews = (videoId: string, views: readonly Choice[]): HTMLElement => {
+  hideViews();
+  const heading = made("p", {});
+  heading.className = "nicovault-heading";
+  heading.textContent = "保存しました。リストにも追加";
+  return opened(videoId, [heading, ...chooser(videoId, views)]);
+};
+
 export const showTrouble = (videoId: string, text: string): HTMLElement => {
-  const note = made("p", text);
+  const note = made("p", { role: "alert" });
   note.className = "nicovault-trouble";
-  note.setAttribute("role", "alert");
+  note.textContent = text;
   return pipe(
     current(),
     Option.match({

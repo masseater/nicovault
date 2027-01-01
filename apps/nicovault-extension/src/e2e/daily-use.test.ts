@@ -131,7 +131,7 @@ layer(shippedExtension, FRESH)("a video that is gone", (it) => {
           data: { mylist: { items: [hiddenItem("sm20"), listItem("sm77")], hasNext: false } },
         },
       });
-      yield* steps([act(() => vault.reload()), shown(vault, GONE)]);
+      yield* steps([act(() => vault.reload()), choose(vault, "すべての動画"), shown(vault, GONE)]);
       const tile = vault.getByRole("article", { name: "動画 20" });
       const text = yield* act(() => tile.textContent());
       const matched = yield* matchedCount(vault, "20");
@@ -153,9 +153,9 @@ const importedLast = (vault: Page): Effect.Effect<void> => {
     act(() => dialog.getByText("すべてのリスト").click()),
     act(() => dialog.getByText("最後の一覧").click()),
     press(dialog, "1 個のリストを取り込む"),
-    act(() => dialog.getByText("完了").waitFor()),
-    act(() => dialog.getByRole("button", { name: "閉じる", exact: true }).last().click()),
-    settle,
+    shown(vault, "取り込み完了"),
+    press(vault, "取り込みの結果を閉じる"),
+    choose(vault, "すべての動画"),
   ]);
 };
 
@@ -177,8 +177,10 @@ layer(shippedExtension, FRESH)("an import that is done again", (it) => {
       yield* steps([
         importedLast(vault),
         shown(vault, GONE),
-        press(tile, "ビューに追加"),
-        press(dialog, "新しいビューに追加"),
+        press(tile, "リストに追加"),
+        act(() => dialog.getByRole("textbox").fill(VIEW_NAME)),
+        act(() => vault.keyboard.press("Enter")),
+        shown(vault, `「${VIEW_NAME}」を作り、1 本を追加しました`),
         settle,
         act(() => vault.context().unroute(DELETED.path)),
         importedLast(vault),
@@ -188,7 +190,7 @@ layer(shippedExtension, FRESH)("an import that is done again", (it) => {
       const matched = yield* matchedCount(vault, "1");
 
       expect(text).not.toContain(GONE);
-      expect(text).toContain("陰陽師");
+      expect(text).toContain("2007-03-05");
       expect(matched).toBe("1");
     }),
   );

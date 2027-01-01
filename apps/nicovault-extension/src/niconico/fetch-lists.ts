@@ -6,7 +6,7 @@ import { HttpClientResponse } from "effect/http";
 import type { HttpClient } from "effect/http";
 
 import { LIKES_PATH, likesPage, readLiked } from "./fetch-likes.ts";
-import { API, apiClient, patiently } from "./niconico-client.ts";
+import { API, apiClient, isHeld, patiently } from "./niconico-client.ts";
 
 /** @hime5 extension.fetch-lists.page-size */
 const PAGE_SIZE = 100;
@@ -65,7 +65,7 @@ const taggedError = Schema.TaggedError;
 
 export class ListUnread extends taggedError<ListUnread, { readonly brand: unique symbol }>()(
   "ListUnread",
-  { message: Schema.String },
+  { message: Schema.String, isHeld: Schema.Boolean },
 ) {}
 
 /** @stability unstable */
@@ -102,8 +102,11 @@ const pageOf = Effect.fn(function* pageOf(source: typeof SourceList.Type, page: 
     Mylist: () => mylistPage(path, page).pipe(Effect.map(uncut)),
   });
   return yield* patiently(read).pipe(
-    Effect.mapError(({ message }) =>
-      ListUnread.make({ message: `GET ${path}?page=${String(page)} ${message}` }),
+    Effect.mapError((error) =>
+      ListUnread.make({
+        message: `GET ${path}?page=${String(page)} ${error.message}`,
+        isHeld: isHeld(error),
+      }),
     ),
   );
 });

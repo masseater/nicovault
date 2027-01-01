@@ -5,9 +5,11 @@ import {
   Layer,
   Match,
   Option,
+  Predicate,
   Record,
   Result,
   Schema,
+  String as Str,
   SynchronizedRef,
   pipe,
 } from "effect";
@@ -67,6 +69,29 @@ const LAYOUT: Readonly<
 export type Change =
   | Readonly<{ _tag: "Put"; store: typeof StoreName.Type; value: unknown }>
   | Readonly<{ _tag: "Delete"; store: typeof StoreName.Type; key: IDBValidKey }>;
+
+const partOf =
+  (value: unknown) =>
+  (path: string): string =>
+    pipe(
+      Option.some(value),
+      Option.filter(Predicate.hasProperty(path)),
+      Option.map((row) => row[path]),
+      Option.filter(Str.isString),
+      Option.getOrElse(() => ""),
+    );
+
+export const keyOf = (change: Change): IDBValidKey => {
+  if (!("value" in change)) {
+    return change.key;
+  }
+  const { keyPath } = LAYOUT[change.store];
+  const part = partOf(change.value);
+  if (Str.isString(keyPath)) {
+    return part(keyPath);
+  }
+  return pipe(keyPath, Arr.map(part));
+};
 
 const failed = (cause: unknown): DatabaseFailed => DatabaseFailed.make({ cause });
 

@@ -4,6 +4,8 @@ import { isListPage, isMylistPage, videoIn } from "./find-video.ts";
 import { mark, vaultButton, videoOf } from "./vault-button.ts";
 import type { Marks } from "./vault-button.ts";
 
+export type { Marks } from "./vault-button.ts";
+
 /** @hime5 extension.place-buttons.follow */
 const FOLLOW = '[data-element-area="video_information"][data-element-name^="follow"]';
 

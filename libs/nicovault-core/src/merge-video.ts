@@ -1,5 +1,5 @@
 import type { VideoRecord } from "@nicovault/schema";
-import { Array as Arr, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 
 type Video = typeof VideoRecord.Type;
 
@@ -50,3 +50,6 @@ export const mergeVideo = (known: Video, found: Video): Video => {
     genreKey: found.genreKey ?? known.genreKey,
   };
 };
+
+export const lacksDetails = ({ genreKey, isDeletedOnRemote, tags }: Video): boolean =>
+  !isDeletedOnRemote && Arr.isReadonlyArrayEmpty(tags) && Predicate.isNull(genreKey);

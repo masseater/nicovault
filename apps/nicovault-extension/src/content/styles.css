@@ -1,8 +1,10 @@
 .nicovault {
-  --nicovault-ink: oklch(26% 0 0);
-  --nicovault-face: oklch(91% 0 0);
-  --nicovault-face-hover: oklch(86% 0 0);
+  --nicovault-ink: light-dark(oklch(26% 0 0), oklch(95% 0 0));
+  --nicovault-face: light-dark(oklch(91% 0 0), oklch(27% 0 0));
+  --nicovault-face-hover: light-dark(oklch(86% 0 0), oklch(34% 0 0));
   --nicovault-failed: oklch(50% 0.19 27);
+
+  color-scheme: light dark;
 
   display: inline-flex;
   flex: none;
@@ -53,7 +55,7 @@
   }
 
   &[aria-pressed="true"] {
-    color: oklch(99% 0 0);
+    color: light-dark(oklch(99% 0 0), oklch(18% 0 0));
     background: var(--nicovault-ink);
 
     &::before {
@@ -178,14 +180,14 @@
 .nicovault-picker {
   position: fixed;
   inset: auto;
-  inline-size: max-content;
-  max-inline-size: 320px;
+  inline-size: 300px;
   padding: 12px;
+  color-scheme: light dark;
   margin: 0;
   font-size: 13px;
-  color: oklch(26% 0 0);
-  background: oklch(99% 0 0);
-  border: 1px solid oklch(86% 0 0);
+  color: light-dark(oklch(26% 0 0), oklch(94% 0 0));
+  background: light-dark(oklch(99% 0 0), oklch(24% 0 0));
+  border: 1px solid light-dark(oklch(86% 0 0), oklch(38% 0 0));
   border-radius: 8px;
   box-shadow: 0 6px 20px oklch(0% 0 0 / 18%);
 
@@ -196,31 +198,55 @@
 
   & > .nicovault-trouble {
     font-weight: 400;
-    color: oklch(50% 0.19 27);
+    color: light-dark(oklch(50% 0.19 27), oklch(76% 0.13 25));
     overflow-wrap: anywhere;
   }
 }
 
+.nicovault-name {
+  inline-size: 100%;
+  block-size: 36px;
+  padding-inline: 10px;
+  font-size: 14px;
+  color: inherit;
+  background: light-dark(oklch(99% 0 0), oklch(18% 0 0));
+  border: 1px solid oklch(62% 0 0);
+  border-radius: 6px;
+
+  &:focus-visible {
+    outline: 2px solid oklch(60% 0.19 255);
+    outline-offset: -1px;
+  }
+}
+
 .nicovault-views {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  max-block-size: 240px;
+  display: grid;
+  max-block-size: 264px;
   overflow-y: auto;
 }
 
-.nicovault-view {
-  min-block-size: 32px;
-  padding-inline: 12px;
+.nicovault-view,
+.nicovault-create {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-block-size: 36px;
+  padding-inline: 8px;
+  overflow-wrap: anywhere;
   font-size: 13px;
   color: inherit;
+  text-align: start;
   cursor: pointer;
-  background: oklch(94% 0 0);
+  background: none;
   border: 0;
   border-radius: 6px;
 
+  &[hidden] {
+    display: none;
+  }
+
   &:hover {
-    background: oklch(89% 0 0);
+    background: light-dark(oklch(94% 0 0), oklch(32% 0 0));
   }
 
   &:focus-visible {
@@ -228,8 +254,149 @@
     outline-offset: -2px;
   }
 
-  &[aria-pressed="true"] {
-    color: oklch(99% 0 0);
-    background: oklch(26% 0 0);
+  &::before {
+    flex: none;
+    inline-size: 14px;
+    block-size: 14px;
+    content: "";
+    border: 1.5px solid oklch(62% 0 0);
+    border-radius: 3px;
+  }
+
+  &[aria-pressed="true"]::before {
+    background: light-dark(oklch(52% 0.17 255), oklch(74% 0.13 245));
+    border: 0;
+    clip-path: polygon(8% 48%, 0 58%, 38% 94%, 100% 22%, 88% 12%, 37% 72%);
+  }
+}
+
+.nicovault-create {
+  font-weight: 700;
+
+  &::before {
+    background: currentcolor;
+    border: 0;
+    clip-path: polygon(
+      42% 0,
+      58% 0,
+      58% 42%,
+      100% 42%,
+      100% 58%,
+      58% 58%,
+      58% 100%,
+      42% 100%,
+      42% 58%,
+      0 58%,
+      0 42%,
+      42% 42%
+    );
+  }
+}
+
+.nicovault-playing {
+  position: fixed;
+  inset-block-end: 16px;
+  inset-inline-start: 16px;
+  z-index: 10000;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  inline-size: min(420px, calc(100vw - 32px));
+  padding: 8px;
+  color: oklch(97% 0 0);
+  background: oklch(22% 0 0);
+  border: 1px solid oklch(38% 0 0);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px oklch(0% 0 0 / 30%);
+}
+
+.nicovault-playing-text {
+  flex: 1;
+  min-inline-size: 0;
+  padding-inline: 4px;
+
+  & p {
+    margin: 0;
+    overflow: hidden;
+    font-size: 13px;
+    line-height: 20px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  & .nicovault-playing-name {
+    font-size: 12px;
+    color: oklch(78% 0 0);
+  }
+}
+
+.nicovault-step,
+.nicovault-stop {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+
+  &:hover:not(:disabled) {
+    background: oklch(34% 0 0);
+  }
+
+  &:focus-visible {
+    outline: 2px solid oklch(75% 0.14 235);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.35;
+  }
+
+  &::before {
+    inline-size: 14px;
+    block-size: 14px;
+    content: "";
+    background: currentcolor;
+  }
+}
+
+.nicovault-step-next::before {
+  clip-path: polygon(0 0, 78% 50%, 78% 0, 100% 0, 100% 100%, 78% 100%, 78% 50%, 0 100%);
+}
+
+.nicovault-step-previous::before {
+  clip-path: polygon(100% 0, 22% 50%, 22% 0, 0 0, 0 100%, 22% 100%, 22% 50%, 100% 100%);
+}
+
+.nicovault-stop::before {
+  clip-path: polygon(
+    12% 0,
+    50% 38%,
+    88% 0,
+    100% 12%,
+    62% 50%,
+    100% 88%,
+    88% 100%,
+    50% 62%,
+    12% 100%,
+    0 88%,
+    38% 50%,
+    0 12%
+  );
+}
+
+@media (hover: hover) {
+  .nicovault-card[aria-pressed="false"][data-failed="false"] {
+    opacity: 0;
+  }
+
+  :has(> .nicovault-card):hover > .nicovault-card,
+  .nicovault-card.nicovault-card:focus-visible {
+    opacity: 1;
   }
 }

@@ -4,7 +4,7 @@ import { expect } from "vite-plus/test";
 
 import { Extension, act, openVault, shippedExtension } from "./extension.fixture.ts";
 import { openNiconico, pressed, vaultTabs } from "./niconico.fixture.ts";
-import { matchedCount, settle, shown, steps } from "./vault-page.fixture.ts";
+import { choose, matchedCount, settle, shown, steps } from "./vault-page.fixture.ts";
 
 /** @hime5 extension.e2e.niconico.mylist */
 const MYLIST = '[data-element-name="mylist"]';
@@ -30,7 +30,11 @@ layer(shippedExtension, FRESH)("the mylist button", (it) => {
         pressed(page, WATCH_BUTTON, true),
       ]);
       const plain = yield* act(() => page.title());
-      yield* steps([act(() => mylist.click({ modifiers: ["Shift"] })), settle]);
+      yield* steps([
+        act(() => page.keyboard.press("Escape")),
+        act(() => mylist.click({ modifiers: ["Shift"] })),
+        settle,
+      ]);
       const shifted = yield* act(() => page.title());
       yield* pressed(page, WATCH_BUTTON, true);
 
@@ -50,6 +54,7 @@ layer(shippedExtension, FRESH)("the single pool", (it) => {
       yield* steps([act(() => button.click()), pressed(page, WATCH_BUTTON, true)]);
       const vault = yield* openVault();
       yield* steps([
+        choose(vault, "すべての動画"),
         shown(vault, "動画 sm9"),
         act(() => page.bringToFront()),
         act(() => button.click()),

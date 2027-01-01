@@ -1,10 +1,11 @@
 import { ExtensionArea, extensionAreaLayer, savedIdsOf } from "@nicovault/storage/content";
-import { Array as Arr, Effect, Queue, Stream, Struct, SubscriptionRef, pipe } from "effect";
+import { Array as Arr, Effect, Stream, Struct, SubscriptionRef, pipe } from "effect";
 
 import { followWaiting, niconicoLayer } from "#/niconico/index.ts";
 
 import {
   changeVideo,
+  createView,
   followChange,
   openImport,
   openVault,
@@ -12,9 +13,11 @@ import {
   saveLiked,
 } from "./change-video.ts";
 import { newLikes } from "./new-likes.ts";
+import { pageChanges } from "./page-changes.ts";
 import { Press, pagePresses } from "./page-presses.ts";
 import { placeButtons } from "./place-buttons.ts";
-import type { Marks } from "./vault-button.ts";
+import type { Marks } from "./place-buttons.ts";
+import { attendVideos, moveTo, stopPlaying } from "./play-along.ts";
 
 import styles from "./styles.css?inline";
 
@@ -23,12 +26,6 @@ const FAILURE_SHOWN = "4 seconds";
 
 /** @hime5 extension.content-niconico.between-draws */
 const BETWEEN_DRAWS = "50 millis";
-
-/** @hime5 extension.content-niconico.latest-only */
-const LATEST_ONLY = { bufferSize: 1, strategy: "sliding" } as const;
-
-/** @hime5 extension.content-niconico.watched */
-const WATCHED = { childList: true, subtree: true };
 
 /** @hime5 extension.content-niconico.none */
 const NONE: ReadonlySet<string> = new Set();
@@ -82,28 +79,12 @@ const answered = Effect.fn(function* answered(shown: Shown, press: typeof Press.
     Toggled: ({ videoId }) => toggled(shown, videoId),
     Opened: () => openVault,
     Imported: () => openImport,
+    Created: ({ name, videoId }) => createView(videoId, name),
+    Moved: ({ videoId }) => moveTo(videoId),
+    Stopped: () => stopPlaying,
     Placed: ({ isInside, videoId, viewId }) => putInView({ isInside, videoId, viewId }),
   });
 }, Effect.exit);
-
-/** @hime5 extension.content-niconico.page-changes */
-const pageChanges = Stream.callback<string>(
-  (queue) =>
-    Effect.acquireRelease(
-      Effect.sync(() => {
-        const observer = new MutationObserver(() => {
-          Queue.offerUnsafe(queue, "changed");
-        });
-        observer.observe(globalThis.document, WATCHED);
-        return observer;
-      }),
-      (observer) =>
-        Effect.sync(() => {
-          observer.disconnect();
-        }),
-    ),
-  LATEST_ONLY,
-);
 
 /** @hime5 extension.content-niconico.styled */
 const styled = Effect.promise(() => {
@@ -136,7 +117,7 @@ const hooked = Effect.gen(function* hooked() {
   );
   const waiting = followWaiting.pipe(Effect.ignore);
   const likes = newLikes.pipe(Stream.runForEach((videoId) => liked(shown, videoId)));
-  yield* Effect.all([saves, presses, draws, likes, waiting], {
+  yield* Effect.all([saves, presses, draws, likes, waiting, attendVideos], {
     concurrency: "unbounded",
     discard: true,
   });

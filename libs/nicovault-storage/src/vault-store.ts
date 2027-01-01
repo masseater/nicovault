@@ -1,3 +1,4 @@
+import { lacksDetails } from "@nicovault/core";
 import {
   OverrideRecord,
   PredicateSpec,
@@ -7,10 +8,21 @@ import {
   VideoRecord,
   ViewDefinition,
 } from "@nicovault/schema";
-import { Array as Arr, Clock, Effect, Order, Record, Schema, Stream, Struct, pipe } from "effect";
+import {
+  Array as Arr,
+  Clock,
+  Effect,
+  Option,
+  Order,
+  Record,
+  Schema,
+  Stream,
+  Struct,
+  pipe,
+} from "effect";
 
 import { mutations } from "./sync-channel.ts";
-import { OVERRIDES, PREDICATES, StoreName, VERDICTS, VIEWS, VaultDb } from "./vault-db.ts";
+import { OVERRIDES, PREDICATES, StoreName, VERDICTS, VIDEOS, VIEWS, VaultDb } from "./vault-db.ts";
 import { commit, deletes, puts } from "./write-coordinator.ts";
 
 /** @hime5 storage.vault-store.backup-format */
@@ -39,6 +51,18 @@ const EMPTY: typeof VaultSnapshot.Type = {
   overrides: [],
 };
 
+const decodeVideo = Schema.decodeUnknownOption(VideoRecord);
+
+export const titleOf = Effect.fn(function* titleOf(videoId: string) {
+  const database = yield* VaultDb;
+  const stored = yield* database.row(VIDEOS, videoId);
+  return pipe(
+    stored,
+    Option.flatMap((row) => decodeVideo(row)),
+    Option.match({ onNone: () => "", onSome: ({ title }) => title }),
+  );
+});
+
 export const savePredicate = Effect.fn(function* savePredicate(
   predicate: typeof PredicateSpec.Type,
 ) {
@@ -59,12 +83,6 @@ export const saveViews = Effect.fn(function* saveViews(
   views: readonly (typeof ViewDefinition.Type)[],
 ) {
   yield* commit(puts(VIEWS, views));
-});
-
-export const removeView = Effect.fn(function* removeView(viewId: string) {
-  const database = yield* VaultDb;
-  const overrides = yield* database.keysIn({ store: OVERRIDES, name: "by_viewId", key: viewId });
-  yield* commit([...deletes(VIEWS, [viewId]), ...deletes(OVERRIDES, overrides)]);
 });
 
 export const saveVerdicts = Effect.fn(function* saveVerdicts(
@@ -109,6 +127,9 @@ const rowsIn = Effect.fn(function* rowsIn(stores: readonly (typeof StoreName.Typ
   );
 });
 
+/** @hime5 storage.vault-store.never */
+const NEVER = 0;
+
 export const viewChoicesFor = Effect.fn(function* viewChoicesFor(videoId: string) {
   const { overrides = [], views = [] } = yield* rowsIn([VIEWS, OVERRIDES]);
   const inside = new Set(
@@ -118,10 +139,30 @@ export const viewChoicesFor = Effect.fn(function* viewChoicesFor(videoId: string
       Arr.map(({ viewId }) => viewId),
     ),
   );
+  const usedAt = new Map(
+    pipe(
+      overrides,
+      Arr.sortWith(({ updatedAt }) => updatedAt, Order.Number),
+      Arr.map(({ updatedAt, viewId }) => [viewId, updatedAt] as const),
+    ),
+  );
+  const lastUsed = Order.mapInput(
+    Order.flip(Order.Number),
+    ({ viewId }: Pick<typeof ViewDefinition.Type, "viewId">) => usedAt.get(viewId) ?? NEVER,
+  );
   return pipe(
     views,
-    Arr.sortBy(inOrder),
+    Arr.sortBy(lastUsed, inOrder),
     Arr.map(({ name, viewId }) => ({ viewId, name, isInside: inside.has(viewId) })),
+  );
+});
+
+export const videosLackingDetails = Effect.fn(function* videosLackingDetails() {
+  const { videos = [] } = yield* rowsIn([VIDEOS]);
+  return pipe(
+    videos,
+    Arr.filter(lacksDetails),
+    Arr.map(({ videoId }) => videoId),
   );
 });
 

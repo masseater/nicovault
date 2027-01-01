@@ -21,9 +21,9 @@ const tile = (page: Page, title: string): ReturnType<Page["getByRole"]> =>
 const added = (page: Page, title: string): Effect.Effect<void> =>
   steps([
     choose(page, "すべての動画"),
-    press(tile(page, title), "ビューに追加"),
+    press(tile(page, title), "リストに追加"),
     act(() => page.getByRole("dialog").getByText(VIEW_NAME, { exact: true }).click()),
-    act(() => page.getByRole("dialog").getByRole("button", { name: "閉じる" }).last().click()),
+    press(page.getByRole("dialog"), "完了"),
     choose(page, VIEW_NAME),
     act(() => tile(page, title).waitFor()),
   ]);
@@ -35,24 +35,25 @@ const conditioned = (page: Page, text: string): Effect.Effect<void> =>
     settle,
   ]);
 
-layer(shippedExtension, { buildPerTest: true, excludeTestServices: true })("a view", (it) => {
+layer(shippedExtension, { buildPerTest: true, excludeTestServices: true })("a list", (it) => {
   it.effect(
     "starts empty, keeps what was added by hand and takes more by a condition",
     Effect.fn(function* kept() {
       const page = yield* filledVault;
       yield* steps([
-        press(page, "ビューを作る"),
-        shown(page, "このビューに動画はまだありません"),
+        press(page, "新しいリスト"),
+        shown(page, "動画を選んで、このリストに入れてください"),
         added(page, "動画 20"),
       ]);
       const byHand = yield* matchedCount(page, "1");
+      yield* press(page, "自動で追加");
       yield* conditioned(page, "動画 3");
       const both = yield* matchedCount(page, "2");
       yield* steps([press(page, "文字の条件を消す"), settle]);
       const left = yield* matchedCount(page, "1");
       yield* steps([
-        press(tile(page, "動画 20"), "このビューから外す"),
-        shown(page, "このビューに動画はまだありません"),
+        press(tile(page, "動画 20"), "このリストから外す"),
+        shown(page, "動画を選んで、このリストに入れてください"),
       ]);
 
       expect([byHand, both, left]).toStrictEqual(["1", "2", "1"]);

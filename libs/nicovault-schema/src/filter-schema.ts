@@ -6,7 +6,7 @@ import { NonNegativeInt, Sha256Hex, UnitProbability } from "./scalar-schema.ts";
 const FEWEST_ITEMS = 1;
 
 /** @hime5 core.filter-schema.longest-name */
-const LONGEST_NAME = 80;
+export const LONGEST_NAME = 80;
 
 /** @hime5 core.filter-schema.at-least-one */
 const atLeastOne = Schema.isMinLength(FEWEST_ITEMS);

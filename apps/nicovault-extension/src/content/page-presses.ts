@@ -11,6 +11,9 @@ export const Press = Schema.TaggedUnion({
   Toggled: { videoId: Schema.String },
   Opened: {},
   Imported: {},
+  Created: { videoId: Schema.String, name: Schema.NonEmptyString },
+  Moved: { videoId: Schema.String },
+  Stopped: {},
   Placed: { viewId: Schema.String, videoId: Schema.String, isInside: Schema.Boolean },
 });
 
@@ -46,23 +49,36 @@ const closeMenu = (item: HTMLElement): boolean =>
 const isIgnoredKey = (event: Event): boolean =>
   event instanceof KeyboardEvent && !PRESSING_KEYS.has(event.key);
 
-const ownPress = (event: Event): Option.Option<typeof Press.Type> => {
+type Found = Option.Option<typeof Press.Type>;
+
+/** @hime5 extension.page-presses.own-parts */
+const OWN_PARTS: readonly Readonly<{
+  selector: string;
+  press: (part: HTMLElement) => typeof Press.Type;
+}>[] = [
+  { selector: `.${OPEN}`, press: () => Press.cases.Opened.make({}) },
+  { selector: `.${IMPORT}`, press: () => Press.cases.Imported.make({}) },
+  { selector: ".nicovault-view", press: (part) => Press.cases.Placed.make(pickedBy(part)) },
+  {
+    selector: ".nicovault-create",
+    press: (part) =>
+      Press.cases.Created.make({
+        videoId: videoOf(part),
+        name: part.dataset["nicovaultName"] ?? videoOf(part),
+      }),
+  },
+  {
+    selector: ".nicovault-step",
+    press: (part) => Press.cases.Moved.make({ videoId: videoOf(part) }),
+  },
+  { selector: ".nicovault-stop", press: () => Press.cases.Stopped.make({}) },
+];
+
+const ownPress = (event: Event): Found => {
   const button = within(event, ".nicovault");
-  const opener = pipe(
-    within(event, `.${OPEN}`),
-    Option.map(() => Press.cases.Opened.make({})),
-    Option.orElse(() =>
-      pipe(
-        within(event, `.${IMPORT}`),
-        Option.map(() => Press.cases.Imported.make({})),
-      ),
-    ),
-    Option.orElse(() =>
-      pipe(
-        within(event, ".nicovault-view"),
-        Option.map((view) => Press.cases.Placed.make(pickedBy(view))),
-      ),
-    ),
+  const opener: Found = pipe(
+    OWN_PARTS,
+    Arr.findFirst(({ press, selector }) => pipe(within(event, selector), Option.map(press))),
   );
   if (Option.isSome(button) || Option.isSome(opener)) {
     event.stopImmediatePropagation();
@@ -73,7 +89,7 @@ const ownPress = (event: Event): Option.Option<typeof Press.Type> => {
   return pipe(
     button,
     Option.map((element) => Press.cases.Toggled.make({ videoId: videoOf(element) })),
-    Option.orElse((): Option.Option<typeof Press.Type> => opener),
+    Option.orElse((): Found => opener),
     Option.map((press) => {
       event.preventDefault();
       return press;
