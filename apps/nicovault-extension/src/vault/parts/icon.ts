@@ -13,6 +13,7 @@ const SHAPES = {
   down: "M12 5v14M6 13l6 6 6-6",
   gear: "M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 1 0 4 0 2 2 0 0 0-4 0M6 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0",
   importList: "M4 6h16M4 12h8M4 18h8M17 11v9M13 16l4 4 4-4",
+  follow: "M4 6h16M4 12h8M4 18h8M17 21v-9M13 15l4-4 4 4",
   save: "M12 4v11M7 10l5 5 5-5M4 20h16",
   open: "M12 15V4M7 9l5-5 5 5M4 20h16",
 } as const;

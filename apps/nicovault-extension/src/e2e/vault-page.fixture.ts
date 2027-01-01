@@ -101,6 +101,16 @@ export const storesIn = Effect.fn(function* storesIn(text: string) {
   return stores;
 });
 
+/** @hime5 extension.e2e.following-mylist */
+export const followingMylist = Effect.gen(function* followingMylist() {
+  const page = yield* openVault();
+  yield* steps([
+    act(() => page.getByRole("switch", { name: "マイリストにも登録" }).click()),
+    settle,
+    act(() => page.close()),
+  ]);
+});
+
 /** @hime5 extension.e2e.filled-vault */
 export const filledVault = Effect.gen(function* filledVault() {
   const page = yield* openVault();

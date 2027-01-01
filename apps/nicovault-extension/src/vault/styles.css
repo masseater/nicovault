@@ -192,6 +192,51 @@ ol {
   outline: 2px solid var(--accent);
 }
 
+.following {
+  align-items: start;
+  padding-block: 6px;
+}
+
+.following .icon {
+  margin-block-start: 2px;
+}
+
+[role="switch"] {
+  flex: none;
+  inline-size: 30px;
+  block-size: 18px;
+  margin: 1px 0 0;
+  border: 1px solid var(--field-line);
+  border-radius: 9px;
+  background: radial-gradient(circle at 8px 50%, var(--field-line) 5px, transparent 5.5px)
+    var(--surface);
+  appearance: none;
+}
+
+[role="switch"]:checked {
+  border-color: var(--accent);
+  background: radial-gradient(circle at 20px 50%, var(--on-accent) 6px, transparent 6.5px)
+    var(--accent);
+}
+
+@media (forced-colors: active) {
+  [role="switch"] {
+    appearance: auto;
+  }
+}
+
+.following-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+}
+
+.following-note {
+  color: var(--quiet);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
 .permission {
   margin-inline-start: auto;
   color: var(--quiet);

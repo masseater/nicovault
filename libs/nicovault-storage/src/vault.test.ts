@@ -16,6 +16,8 @@ import {
   ExtensionArea,
   VaultDb,
   exportBackup,
+  followMylist,
+  isFollowingMylist,
   markGone,
   noteMylistChange,
   projectSavedIds,
@@ -147,6 +149,19 @@ layer(freshVault, { buildPerTest: true })("a vault that is interrupted", (it) =>
       const waiting = yield* waitingMylistChanges;
 
       expect(waiting).toMatchObject([{ videoId: "sm9", isSaved: false }]);
+    }),
+  );
+
+  it.effect("follows no mylist until told to and then forgets older changes", () =>
+    Effect.gen(function* followed() {
+      const atFirst = yield* isFollowingMylist;
+      yield* noteMylistChange("sm9", true);
+      yield* followMylist(true);
+      const isFollowing = yield* isFollowingMylist;
+      const waiting = yield* waitingMylistChanges;
+
+      expect([atFirst, isFollowing]).toStrictEqual([false, true]);
+      expect(waiting).toStrictEqual([]);
     }),
   );
 });

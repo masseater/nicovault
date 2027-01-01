@@ -6,6 +6,7 @@ import { Command, Subscription } from "effect/ui";
 import {
   ChangeVault,
   ExportVault,
+  FollowMylist,
   RefreshVault,
   RestoreVault,
   RunJudgment,
@@ -116,6 +117,7 @@ export const VaultPage = VaultPageDef.make({
     EndedJudgment: (step, { problem }) => step.evolve({ checks: Option.none(), problem }),
     OpenedDialog: (step, { dialog }) => step.evolve({ dialog: Option.some(dialog) }),
     ClosedDialog: (step) => step.evolve({ dialog: Option.none() }),
+    SwitchedFollowing: (step, { follows }) => step.run(FollowMylist.make({ follows })),
     ClickedExport: (step) =>
       step.run(Command.interrupt(SaveDraft)).run(ExportVault.make({ views: unsaved(step.model) })),
     ChoseBackup: (step, { files }) =>
@@ -139,10 +141,11 @@ export const VaultPage = VaultPageDef.make({
         html.p.class("empty").attr("role", "alert").children("保存した動画を読めませんでした"),
       onSuccess: ({ value: snapshot }) => {
         const status = AsyncResult.value(html.queries.status);
+        const isFollowing = pipe(AsyncResult.value(html.queries.following), Option.contains(true));
         return html.div
           .class("page")
           .children(
-            Sidebar(html, { model, snapshot, status }),
+            Sidebar(html, { isFollowing, model, snapshot, status }),
             PageBody(html, showing(model, snapshot)),
           );
       },

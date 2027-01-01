@@ -17,6 +17,7 @@ import {
 
 /** @hime5 extension.sidebar.sidebar-source */
 type SidebarSource = Readonly<{
+  isFollowing: boolean;
   model: typeof PageModel.Type;
   snapshot: Snapshot;
   status: Option.Option<typeof AiStatus.Type>;
@@ -83,15 +84,36 @@ const ActionButton = (
     .on("click", message)
     .children(Icon(html, icon), label);
 
+const FollowingSwitch = (
+  html: PageHtml,
+  isFollowing: boolean,
+): ReturnType<PageHtml["label"]["attr"]> =>
+  html.label.class("side-action following").children(
+    Icon(html, "follow"),
+    html.span
+      .class("following-text")
+      .children(
+        "マイリストにも登録",
+        html.span
+          .class("following-note")
+          .children("非公開の一覧を 1 つ作成", html.br, "ニコニコの上限件数を使用"),
+      ),
+    html.input
+      .attrs({ type: "checkbox", role: "switch", "aria-label": "マイリストにも登録" })
+      .checked(isFollowing)
+      .on("change", PageMessage.SwitchedFollowing({ follows: !isFollowing })),
+  );
+
 const Actions = (
   html: PageHtml,
-  status: SidebarSource["status"],
+  { isFollowing, status }: SidebarSource,
 ): ReturnType<PageHtml["div"]["attr"]> => {
   const openImport = PageMessage.OpenedDialog({ dialog: "import" });
   const openSettings = PageMessage.OpenedDialog({ dialog: "settings" });
   const permission = html.span.class("permission").children(permissionText(status));
   return html.div.class("side-actions").children(
     ActionButton(html, { icon: "importList", label: "マイリストを取り込む" }, openImport),
+    FollowingSwitch(html, isFollowing),
     ActionButton(html, { icon: "save", label: "JSON に書き出す" }, PageMessage.ClickedExport()),
     html.label.class("side-action").children(
       Icon(html, "open"),
@@ -133,6 +155,6 @@ export const Sidebar = (
         }),
       ),
       html.ul.class("views views-own").children(own),
-      Actions(html, source.status),
+      Actions(html, source),
     );
 };

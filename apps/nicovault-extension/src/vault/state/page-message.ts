@@ -57,6 +57,7 @@ export const PageMessage = UiSchema.TaggedEnum({
   OpenedDialog: { dialog: DialogName },
   ClosedDialog: {},
   CreatedView: { viewId: Schema.String },
+  SwitchedFollowing: { follows: Schema.Boolean },
   ClickedExport: {},
   ChoseBackup: { files: Schema.Array(Schema.instanceOf(File)) },
   RestoredBackup: { count: Schema.Int },
