@@ -36,6 +36,28 @@ const watchPayload = (videoId: string): unknown => ({
   },
 });
 
+const listItem = (videoId: string): unknown => ({
+  watchId: videoId,
+  addedAt: "2024-02-13T09:56:10+09:00",
+  status: "public",
+  video: {
+    title: `動画 ${videoId}`,
+    registeredAt: "2024-02-13T09:54:03+09:00",
+    count: { view: 1, comment: 2, mylist: 3, like: 4 },
+    duration: 259,
+    shortDescription: "説明",
+    thumbnail: { url: "https://nicovideo.cdn.nimg.jp/thumbnails/9/9" },
+    owner: { id: "4", name: "中の" },
+  },
+});
+
+/** @hime5 extension.e2e.own-lists */
+const OWN_LISTS: Readonly<Record<string, unknown>> = {
+  mylists: { mylists: [{ id: 7, name: "作業用", itemsCount: 2 }] },
+  "7": { mylist: { items: [listItem("sm1"), listItem("sm2")], hasNext: false } },
+  "watch-later": { watchLater: { items: [listItem("sm2"), listItem("so3")], hasNext: false } },
+};
+
 /** @hime5 extension.e2e.html */
 const HTML = { contentType: "text/html; charset=utf-8" };
 
@@ -53,6 +75,7 @@ const servedFor = (path: string): Parameters<Route["fulfill"]>[0] => {
   );
   return Match.value(first).pipe(
     Match.when("api", () => ({ json: watchPayload(videoId) })),
+    Match.when("v1", () => ({ json: { data: OWN_LISTS[videoId] } })),
     Match.when("watch", () => ({ ...HTML, body: WATCH_PAGE })),
     Match.when("ranking", () => ({ ...HTML, body: LIST_PAGE })),
     Match.orElse(() => ({ status: 404, body: "" })),
@@ -64,9 +87,16 @@ const served = (route: Route): Promise<void> => {
   return route.fulfill(servedFor(pathname));
 };
 
+/** @hime5 extension.e2e.served-niconico */
+export const servedNiconico = Extension.pipe(
+  Effect.flatMap(({ context }) =>
+    act(() => context.route(({ hostname }) => NICONICO.has(hostname), served)),
+  ),
+);
+
 export const openNiconico = Effect.fn(function* openNiconico(path: string) {
   const { context } = yield* Extension;
-  yield* act(() => context.route(({ hostname }) => NICONICO.has(hostname), served));
+  yield* servedNiconico;
   const page = yield* act(() => context.newPage());
   yield* act(() => page.goto(`https://www.nicovideo.jp${path}`));
   return page;

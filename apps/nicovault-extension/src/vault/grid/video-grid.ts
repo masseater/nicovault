@@ -15,7 +15,7 @@ import { Tile } from "./tile.ts";
 type Box = ReturnType<PageHtml["div"]["attr"]>;
 
 /** @hime5 extension.video-grid.tile */
-const TILE = { narrowest: 208, gap: 16, text: 154, ratio: 0.5625 } as const;
+const TILE = { narrowest: 208, gap: 16, rowGap: 32, text: 154, ratio: 0.5625 } as const;
 
 /** @hime5 extension.video-grid.fewest-columns */
 const FEWEST_COLUMNS = 1;
@@ -107,7 +107,7 @@ const shapeFor = (width: number): GridShape => {
   const step = TILE.narrowest + TILE.gap;
   const columns = Math.max(FEWEST_COLUMNS, Math.floor((width + TILE.gap) / step));
   const tile = (width + TILE.gap) / columns - TILE.gap;
-  return { columns, rowSize: Math.round(tile * TILE.ratio) + TILE.text + TILE.gap };
+  return { columns, rowSize: Math.round(tile * TILE.ratio) + TILE.text + TILE.rowGap };
 };
 
 const Rows = (html: PageHtml, showed: Showing, entries: readonly ViewEntry[]): Content => {
