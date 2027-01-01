@@ -53,6 +53,7 @@ const ImportDialogDef = Html.component({
     phase: Phase,
     taken: Schema.Int,
     details: Schema.Int,
+    unread: Schema.Int,
     detailTotal: Schema.Int,
   }),
   message: ImportMessage,
@@ -163,19 +164,25 @@ const progressText = ({
   details,
   phase,
   taken,
+  unread,
 }: Readonly<{
   detailTotal: number;
   details: number;
   phase: typeof Phase.Type;
   taken: number;
+  unread: number;
 }>): string => {
   const counted = `${taken.toLocaleString()} 件を保存`;
   const detailed = pipe(
     Option.some(`タグと説明文 ${details.toLocaleString()} / ${detailTotal.toLocaleString()}`),
     Option.filter(() => detailTotal > NONE),
   );
+  const failed = pipe(
+    Option.some(`${unread.toLocaleString()} 件は読めず（もう一度取り込むと続きから読みます）`),
+    Option.filter(() => unread > NONE),
+  );
   return pipe(
-    [counted, ...Option.toArray(detailed), ENDINGS[phase]],
+    [counted, ...Option.toArray(detailed), ...Option.toArray(failed), ENDINGS[phase]],
     Arr.filter(Str.isNonEmpty),
     Arr.join("・"),
   );
@@ -224,6 +231,7 @@ export const ImportDialog = ImportDialogDef.make({
     phase: "choosing",
     taken: 0,
     details: 0,
+    unread: 0,
     detailTotal: 0,
   }),
   update: {
@@ -251,7 +259,11 @@ export const ImportDialog = ImportDialogDef.make({
     },
     Took: (step, { count }) => step.evolve({ taken: step.model.taken + count }),
     FoundDetails: (step, { total }) => step.evolve({ detailTotal: total }),
-    Detailed: (step) => step.evolve({ details: (done) => done + ONE }),
+    Detailed: (step, { isRead }) =>
+      step.evolve({
+        details: (done) => done + ONE,
+        unread: (failed) => failed + Number(!isRead),
+      }),
     Finished: (step) => step.evolve({ phase: "finished" }),
     Troubled: (step, { text }) => step.evolve({ troubles: [...step.model.troubles, text] }),
     Stopped: (step) => step.evolve({ phase: "stopped" }).run(Command.interrupt(ImportLists)),

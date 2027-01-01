@@ -48,6 +48,14 @@ const placeBy = (panel: HTMLElement, anchor: Element): DOMRect => {
   return panel.getBoundingClientRect();
 };
 
+const settledBy = (panel: HTMLElement, videoId: string): HTMLElement => {
+  pipe(
+    anchorOf(videoId),
+    Option.map((anchor) => placeBy(panel, anchor)),
+  );
+  return panel;
+};
+
 const opened = (videoId: string, children: readonly HTMLElement[]): HTMLElement => {
   const panel = made("div", "");
   panel.className = "nicovault-picker";
@@ -60,11 +68,7 @@ const opened = (videoId: string, children: readonly HTMLElement[]): HTMLElement 
   });
   globalThis.document.body.append(panel);
   panel.showPopover();
-  pipe(
-    anchorOf(videoId),
-    Option.map((anchor) => placeBy(panel, anchor)),
-  );
-  return panel;
+  return settledBy(panel, videoId);
 };
 
 const current = (): Option.Option<HTMLElement> =>
@@ -99,7 +103,7 @@ export const showTrouble = (videoId: string, text: string): HTMLElement => {
       onNone: () => opened(videoId, [note]),
       onSome: (panel) => {
         panel.append(note);
-        return panel;
+        return settledBy(panel, videoId);
       },
     }),
   );

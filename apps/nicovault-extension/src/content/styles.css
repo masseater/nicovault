@@ -170,6 +170,11 @@
   }
 }
 
+.nicovault-picker:popover-open {
+  display: grid;
+  gap: 10px;
+}
+
 .nicovault-picker {
   position: fixed;
   inset: auto;
@@ -193,10 +198,6 @@
     font-weight: 400;
     color: oklch(50% 0.19 27);
     overflow-wrap: anywhere;
-  }
-
-  & > * + * {
-    margin-block-start: 8px;
   }
 }
 

@@ -1,9 +1,18 @@
 import { recordFromWatch } from "@nicovault/core";
 import { Series, WatchPayload } from "@nicovault/schema";
-import { Clock, Effect, Schema } from "effect";
+import { Clock, Effect, Option, Schema, pipe } from "effect";
 import { FetchHttpClient, HttpBody, HttpClientResponse } from "effect/http";
+import type { HttpClientError } from "effect/http";
 
-import { API, SITE, actionTrackId, apiClient, siteClient } from "./niconico-client.ts";
+import {
+  API,
+  SITE,
+  actionTrackId,
+  apiClient,
+  patiently,
+  siteClient,
+  statusOf,
+} from "./niconico-client.ts";
 
 /** @hime5 extension.fetch-video.watch-response */
 const WatchResponse = Schema.Struct({ data: WatchPayload });
@@ -49,15 +58,59 @@ const seriesOf = Effect.fn(
   Effect.option,
 );
 
+const taggedError = Schema.TaggedError;
+
+export class VideoGone extends taggedError<VideoGone, { readonly brand: unique symbol }>()(
+  "VideoGone",
+  { videoId: Schema.String },
+) {}
+
+/** @hime5 extension.fetch-video.not-found */
+const NOT_FOUND = 404;
+
+/** @hime5 extension.fetch-video.refusal */
+const Refusal = Schema.Struct({ data: Schema.Struct({ reasonCode: Schema.String }) });
+
+/** @hime5 extension.fetch-video.gone-reason */
+const GONE_REASON = /DELETE|HIDDEN|PRIVATE/u;
+
+const reasonIn = (error: HttpClientError.HttpClientError): Effect.Effect<string> => {
+  const { reason } = error;
+  if (!("response" in reason)) {
+    return Effect.succeed("");
+  }
+  return reason.response.pipe(
+    HttpClientResponse.schemaBodyJson(Refusal),
+    Effect.map(({ data }) => data.reasonCode),
+    Effect.orElseSucceed(() => ""),
+  );
+};
+
+const watchOf = Effect.fn(function* watchOf(videoId: string) {
+  return yield* watchAs("v3", videoId).pipe(Effect.catch(() => watchAs("v3_guest", videoId)));
+}, patiently);
+
+const readWatch = Effect.fn(function* readWatch(videoId: string) {
+  return yield* watchOf(videoId).pipe(
+    Effect.catchTag(
+      "HttpClientError",
+      Effect.fn(function* refused(error) {
+        const reason = yield* reasonIn(error);
+        const isMissing = pipe(statusOf(error), Option.contains(NOT_FOUND));
+        if (isMissing || GONE_REASON.test(reason)) {
+          return yield* VideoGone.make({ videoId });
+        }
+        return yield* error;
+      }),
+    ),
+  );
+});
+
 /** @stability unstable */
 export const fetchVideo = Effect.fn(function* fetchVideo(videoId: string) {
-  const [watch, series] = yield* Effect.all(
-    [
-      watchAs("v3", videoId).pipe(Effect.catch(() => watchAs("v3_guest", videoId))),
-      seriesOf(videoId),
-    ],
-    { concurrency: "unbounded" },
-  );
+  const [watch, series] = yield* Effect.all([readWatch(videoId), seriesOf(videoId)], {
+    concurrency: "unbounded",
+  });
   const at = yield* Clock.currentTimeMillis;
   return recordFromWatch({ watch: watch.data, series, at });
 });

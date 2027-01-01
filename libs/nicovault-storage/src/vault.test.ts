@@ -7,6 +7,7 @@ import {
   verdictsOf,
 } from "@nicovault/core/samples";
 import { Array as Arr, Effect, Option, Redacted, Scheduler, Schema, Stream, pipe } from "effect";
+import { TestClock } from "effect/testing";
 import { expect } from "vite-plus/test";
 
 import { freshVault } from "#/samples/index.ts";
@@ -15,9 +16,14 @@ import {
   ExtensionArea,
   VaultDb,
   exportBackup,
+  markGone,
+  noteMylistChange,
   projectSavedIds,
   purgeVideo,
   readAiConfig,
+  refreshVideos,
+  settleMylistChange,
+  waitingMylistChanges,
   removeAiConfig,
   removePredicate,
   removeVideo,
@@ -32,6 +38,9 @@ import {
   upsertVideos,
   writeAiConfig,
 } from "./index.ts";
+
+/** @hime5 storage.vault-test.once */
+const ONCE = 1;
 
 /** @hime5 storage.vault-test.nothing */
 const NOTHING = Option.getOrNull(Option.none());
@@ -67,6 +76,79 @@ const filled = Effect.gen(function* filled() {
   yield* saveViews([sampleView()]);
   yield* saveVerdicts(verdictsOf("sm9", { [hashOf("a")]: { type: "noul", noul: 0.9 } }));
   yield* saveOverride({ viewId: "view", videoId: "sm9", decision: "pin", updatedAt: 1 });
+});
+
+/** @hime5 storage.vault-test.emptied */
+const emptied = Effect.callback<string>((resume) => {
+  const request = globalThis.indexedDB.deleteDatabase("nicovault");
+  request.addEventListener("success", () => {
+    resume(Effect.succeed(request.readyState));
+  });
+});
+
+layer(freshVault, { buildPerTest: true })("a vault in daily use", (it) => {
+  it.effect("keeps a video that is gone with its tags and its place in a view", () =>
+    Effect.gen(function* gone() {
+      yield* filled;
+      yield* markGone("sm9");
+      const { overrides, videos } = yield* firstSnapshot;
+      const [video] = videos;
+
+      expect(video).toMatchObject({ isDeletedOnRemote: true, tags: sampleVideo().tags });
+      expect(overrides).toHaveLength(ONCE);
+    }),
+  );
+
+  it.effect("refreshes what is saved without adding what is not", () =>
+    Effect.gen(function* refreshed() {
+      yield* upsertVideos([sampleVideo()]);
+      yield* refreshVideos([
+        sampleVideo({ title: "改題", updatedAt: 5 }),
+        sampleVideo({ videoId: "sm99" }),
+      ]);
+      const { videos } = yield* firstSnapshot;
+
+      expect(videos).toStrictEqual([sampleVideo({ title: "改題", updatedAt: 5 })]);
+    }),
+  );
+
+  it.effect("skips a row of another version instead of failing as a whole", () =>
+    Effect.gen(function* skipped() {
+      const database = yield* VaultDb;
+      yield* upsertVideos([sampleVideo()]);
+      yield* database.commit([{ _tag: "Put", store: "videos", value: { videoId: "sm10" } }]);
+      const { videos } = yield* firstSnapshot;
+
+      expect(videos).toStrictEqual([sampleVideo()]);
+    }),
+  );
+});
+
+layer(freshVault, { buildPerTest: true })("a vault that is interrupted", (it) => {
+  it.effect("opens the database again after the browser wiped it", () =>
+    Effect.gen(function* wiped() {
+      yield* upsertVideos([sampleVideo()]);
+      yield* emptied;
+      yield* upsertVideos([sampleVideo({ videoId: "sm10" })]);
+      const { videos } = yield* firstSnapshot;
+
+      expect(videos).toStrictEqual([sampleVideo({ videoId: "sm10" })]);
+    }),
+  );
+
+  it.effect("holds the latest change of a mylist until that one is settled", () =>
+    Effect.gen(function* held() {
+      yield* noteMylistChange("sm9", true);
+      const [first] = yield* waitingMylistChanges;
+      yield* TestClock.adjust("2 millis");
+      yield* noteMylistChange("sm9", false);
+      const before = yield* Effect.fromNullishOr(first);
+      yield* settleMylistChange(before);
+      const waiting = yield* waitingMylistChanges;
+
+      expect(waiting).toMatchObject([{ videoId: "sm9", isSaved: false }]);
+    }),
+  );
 });
 
 layer(freshVault, { buildPerTest: true })("vault rows", (it) => {

@@ -14,6 +14,7 @@ const memoryArea = Layer.effect(
       yield* changed.pipe(PubSub.publish(key));
     });
     return ExtensionArea.of({
+      readAll: Ref.get(held),
       read: (key) => Ref.get(held).pipe(Effect.map((rows) => rows[key])),
       write: put,
       remove: (key) => put(key, false),

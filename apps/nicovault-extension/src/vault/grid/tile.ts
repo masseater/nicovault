@@ -29,12 +29,13 @@ const Thumbnail = (html: PageHtml, { video }: ViewEntry): Box => {
     decoding: "async",
     referrerpolicy: "no-referrer",
   });
-  const isShown = !video.isDeletedOnRemote && pipe(video.thumbnailUrl, Str.startsWith("https://"));
+  const isShown = pipe(video.thumbnailUrl, Str.startsWith("https://"));
   return html.div
     .class("thumbnail")
     .children(
-      html.span.class("thumbnail-gone").children("削除済み"),
+      html.span.class("thumbnail-missing").children("画像なし"),
       isShown && picture,
+      video.isDeletedOnRemote && html.span.class("thumbnail-gone").children("削除・非公開"),
       html.span.class("duration").children(clockText(video.durationSec)),
     );
 };
@@ -144,7 +145,9 @@ const Buttons = (html: PageHtml, source: TileSource): Box => {
       icon: "addToView",
       label: "ビューに追加",
       onPress: PageMessage.ChoseVideo({ video: { videoId, title } }),
-    }),
+    })
+      .class("tile-add")
+      .children(html.span("ビューに追加")),
     ...OutButtons(html, source),
     IconButton({
       html,

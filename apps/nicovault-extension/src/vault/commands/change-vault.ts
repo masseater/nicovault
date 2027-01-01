@@ -1,5 +1,6 @@
 import { OverrideRecord, VideoId, ViewDefinition } from "@nicovault/schema";
 import {
+  noteMylistChange,
   projectSavedIds,
   purgeVideo,
   removeOverride,
@@ -61,7 +62,8 @@ const applied = Effect.fn(function* applied(change: typeof VaultChange.Type) {
     CreateView: ({ videoIds, view }) => createView(view, videoIds),
     SaveViews: ({ views }) => saveViews(views),
     RemoveView: ({ viewId }) => removeView(viewId),
-    PurgeVideo: ({ videoId }) => purgeVideo(videoId),
+    PurgeVideo: ({ videoId }) =>
+      purgeVideo(videoId).pipe(Effect.andThen(noteMylistChange(videoId, false))),
     Decide: ({ decision, videoId, viewId }) =>
       saveOverride({ viewId, videoId, decision, updatedAt }),
     Undecide: ({ videoId, viewId }) => removeOverride({ viewId, videoId }),

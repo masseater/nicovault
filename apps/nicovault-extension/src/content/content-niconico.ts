@@ -1,7 +1,7 @@
 import { ExtensionArea, extensionAreaLayer, savedIdsOf } from "@nicovault/storage/content";
 import { Array as Arr, Effect, Queue, Stream, Struct, SubscriptionRef, pipe } from "effect";
 
-import { niconicoLayer } from "#/niconico/index.ts";
+import { followWaiting, niconicoLayer } from "#/niconico/index.ts";
 
 import {
   changeVideo,
@@ -134,8 +134,12 @@ const hooked = Effect.gen(function* hooked() {
       }),
     ),
   );
+  const waiting = followWaiting.pipe(Effect.ignore);
   const likes = newLikes.pipe(Stream.runForEach((videoId) => liked(shown, videoId)));
-  yield* Effect.all([saves, presses, draws, likes], { concurrency: "unbounded", discard: true });
+  yield* Effect.all([saves, presses, draws, likes, waiting], {
+    concurrency: "unbounded",
+    discard: true,
+  });
 });
 
 hooked.pipe(Effect.provide([niconicoLayer, extensionAreaLayer]), Effect.runFork);

@@ -7,10 +7,9 @@ import {
   VideoRecord,
   ViewDefinition,
 } from "@nicovault/schema";
-import type { Context } from "effect";
-import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
+import { Array as Arr, Clock, Effect, Option, Schema, String as Str, pipe } from "effect";
 
-import { DatabaseFailed } from "./database-failed.ts";
+import { exclusively } from "./exclusively.ts";
 import { writeSavedIds } from "./saved-ids.ts";
 import { announce } from "./sync-channel.ts";
 import { OVERRIDES, PREDICATES, VERDICTS, VIDEOS, VIEWS, VaultDb } from "./vault-db.ts";
@@ -19,18 +18,7 @@ import type { Change, StoreName } from "./vault-db.ts";
 /** @hime5 storage.write-coordinator.write-lock */
 const WRITE_LOCK = "nicovault-write";
 
-const locked = <Value, Failure, Needs>(
-  use: Effect.Effect<Value, Failure, Needs>,
-): Effect.Effect<Value, Failure | DatabaseFailed, Needs> =>
-  Effect.contextWith((context: Context.Context<Needs>) =>
-    Effect.tryPromise({
-      try: (signal) =>
-        globalThis.navigator.locks.request(WRITE_LOCK, { signal }, () =>
-          Effect.runPromiseExitWith(context)(use),
-        ),
-      catch: (cause) => DatabaseFailed.make({ cause }),
-    }).pipe(Effect.flatten),
-  );
+const locked = exclusively(WRITE_LOCK);
 
 export const puts = (store: typeof StoreName.Type, values: readonly unknown[]): readonly Change[] =>
   pipe(
@@ -89,6 +77,33 @@ export const upsertVideos = Effect.fn(function* upsertVideos(
 export const removeVideo = Effect.fn(function* removeVideo(videoId: string) {
   yield* commit(deletes(VIDEOS, [videoId]));
   yield* project();
+}, locked);
+
+export const markGone = Effect.fn(function* markGone(videoId: string) {
+  const database = yield* VaultDb;
+  const stored = yield* database.row(VIDEOS, videoId);
+  const updatedAt = yield* Clock.currentTimeMillis;
+  const gone = pipe(
+    stored,
+    Option.flatMap(Schema.decodeUnknownOption(VideoRecord)),
+    Option.map((known) => ({ ...known, updatedAt, isDeletedOnRemote: true })),
+    Option.toArray,
+  );
+  yield* commit(puts(VIDEOS, gone));
+}, locked);
+
+export const refreshVideos = Effect.fn(function* refreshVideos(
+  videos: readonly (typeof VideoRecord.Type)[],
+) {
+  const database = yield* VaultDb;
+  const keys = yield* database.keys(VIDEOS);
+  const saved = new Set(keys);
+  const known = pipe(
+    videos,
+    Arr.filter(({ videoId }) => saved.has(videoId)),
+  );
+  const merged = yield* Effect.forEach(known, mergedWithStored, { concurrency: 1 });
+  yield* commit(puts(VIDEOS, merged));
 }, locked);
 
 const isOfVideo =

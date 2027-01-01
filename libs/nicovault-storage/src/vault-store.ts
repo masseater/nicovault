@@ -1,10 +1,12 @@
-import type {
+import {
   OverrideRecord,
   PredicateSpec,
+  VaultBackup,
+  VaultSnapshot,
   VerdictRecord,
+  VideoRecord,
   ViewDefinition,
 } from "@nicovault/schema";
-import { VaultBackup, VaultSnapshot } from "@nicovault/schema";
 import { Array as Arr, Clock, Effect, Order, Record, Schema, Stream, Struct, pipe } from "effect";
 
 import { mutations } from "./sync-channel.ts";
@@ -16,6 +18,17 @@ const BACKUP_FORMAT = 1;
 
 /** @hime5 storage.vault-store.partial-snapshot */
 const PartialSnapshot = VaultSnapshot.mapFields(Struct.map(Schema.optionalKey));
+
+const decodeSnapshot = Schema.decodeUnknownEffect(PartialSnapshot);
+
+/** @hime5 storage.vault-store.is-readable */
+const IS_READABLE: Readonly<Record<typeof StoreName.Type, (row: unknown) => boolean>> = {
+  videos: Schema.is(VideoRecord),
+  predicates: Schema.is(PredicateSpec),
+  views: Schema.is(ViewDefinition),
+  verdicts: Schema.is(VerdictRecord),
+  overrides: Schema.is(OverrideRecord),
+};
 
 /** @hime5 storage.vault-store.empty */
 const EMPTY: typeof VaultSnapshot.Type = {
@@ -84,7 +97,16 @@ const rowsIn = Effect.fn(function* rowsIn(stores: readonly (typeof StoreName.Typ
     (store) => database.rows(store).pipe(Effect.map((rows) => [store, rows] as const)),
     { concurrency: "unbounded" },
   );
-  return yield* pipe(found, Record.fromEntries, Schema.decodeEffect(PartialSnapshot));
+  const readable = pipe(
+    found,
+    Arr.map(([store, rows]) => [store, pipe(rows, Arr.filter(IS_READABLE[store]))] as const),
+    Record.fromEntries,
+  );
+  return yield* pipe(
+    Record.fromEntries(found),
+    decodeSnapshot,
+    Effect.catch(() => decodeSnapshot(readable)),
+  );
 });
 
 export const viewChoicesFor = Effect.fn(function* viewChoicesFor(videoId: string) {

@@ -1,9 +1,8 @@
 import { ContentRequest, ContentResponse } from "@nicovault/schema";
 import { Clock, Effect, Option, Schema, pipe } from "effect";
-import type { HttpClient } from "effect/http";
 
 import { callChrome } from "#/chrome/index.ts";
-import { fetchLikedAt, fetchVideo, followSave } from "#/niconico/index.ts";
+import { VideoGone, fetchLikedAt, fetchVideo, followSave } from "#/niconico/index.ts";
 
 import { markPicked, showTrouble, showViews } from "./view-picker.ts";
 import type { Picked } from "./view-picker.ts";
@@ -22,21 +21,39 @@ const save = Effect.fn(function* save(videoId: string) {
   return yield* sent({ _tag: "UpsertCapturedVideo", video });
 });
 
-/** @stability experimental */
-export const changeVideo = (
-  videoId: string,
-  wasSaved: boolean,
-): Effect.Effect<boolean, never, HttpClient.HttpClient> => {
-  const change = pipe(
-    Option.some(sent({ _tag: "RemoveSavedVideo", videoId })),
-    Option.filter(() => wasSaved),
-    Option.getOrElse(() => save(videoId)),
-  );
-  return change.pipe(
-    Effect.map(ContentResponse.guards.Ok),
-    Effect.orElseSucceed(() => false),
-  );
+/** @hime5 extension.change-video.unsaved */
+const UNSAVED = "NicoVault に反映できませんでした。ページを再読み込みしてやり直してください";
+
+const isGone = Schema.is(VideoGone);
+
+const troubleOf = (error: unknown): string => {
+  if (isGone(error)) {
+    return "この動画は削除されたか、非公開になっています";
+  }
+  return UNSAVED;
 };
+
+const changed = (videoId: string, wasSaved: boolean): ReturnType<typeof save> => {
+  if (wasSaved) {
+    return sent({ _tag: "RemoveSavedVideo", videoId });
+  }
+  return save(videoId);
+};
+
+/** @stability experimental */
+export const changeVideo = Effect.fn(function* changeVideo(videoId: string, wasSaved: boolean) {
+  const trouble = yield* changed(videoId, wasSaved).pipe(
+    Effect.filterOrFail(ContentResponse.guards.Ok),
+    Effect.flip,
+    Effect.map(troubleOf),
+    Effect.option,
+  );
+  return pipe(
+    trouble,
+    Option.map((text) => showTrouble(videoId, text)),
+    Option.isNone,
+  );
+});
 
 const offerViews = Effect.fn(function* offerViews(videoId: string) {
   const answer = yield* sent({ _tag: "ListViews", videoId });
@@ -53,9 +70,7 @@ export const followChange = Effect.fn(function* followChange(videoId: string, is
   const trouble = yield* followSave(videoId, isSaved);
   return pipe(
     trouble,
-    Option.map((code) =>
-      showTrouble(videoId, `ニコニコのマイリストは変更できませんでした: ${code}`),
-    ),
+    Option.map((text) => showTrouble(videoId, text)),
   );
 });
 

@@ -12,7 +12,7 @@ export const ImportMessage = UiSchema.TaggedEnum({
   Started: {},
   Took: { count: Schema.Int },
   FoundDetails: { total: Schema.Int },
-  Detailed: {},
+  Detailed: { isRead: Schema.Boolean },
   Finished: {},
   Troubled: { text: Schema.String },
   Stopped: {},

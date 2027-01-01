@@ -82,3 +82,7 @@ chrome.action.onClicked.addListener(() => {
 chrome.runtime.onInstalled.addListener(() => {
   runtime.runFork(projectSavedIds());
 });
+
+chrome.runtime.onStartup.addListener(() => {
+  runtime.runFork(projectSavedIds());
+});

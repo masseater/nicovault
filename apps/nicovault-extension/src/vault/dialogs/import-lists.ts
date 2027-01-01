@@ -1,5 +1,5 @@
 import type { VideoRecord } from "@nicovault/schema";
-import { upsertVideos } from "@nicovault/storage";
+import { markGone, upsertVideos } from "@nicovault/storage";
 import type { ExtensionArea, VaultDb } from "@nicovault/storage";
 import { Array as Arr, Effect, Ref, Schema, Stream, pipe } from "effect";
 import type { HttpClient } from "effect/http";
@@ -32,9 +32,13 @@ export class ImportLists extends Command.Service<ImportLists>()("nicovault/Impor
 type Videos = readonly (typeof VideoRecord.Type)[];
 
 const addDetails = Effect.fn(function* addDetails(videoId: string) {
-  const video = yield* fetchVideo(videoId);
-  yield* upsertVideos([video]);
+  const isRead = yield* fetchVideo(videoId).pipe(
+    Effect.flatMap((video) => upsertVideos([video])),
+    Effect.catchTag("VideoGone", () => markGone(videoId)),
+    Effect.isSuccess,
+  );
   yield* Effect.sleep(DETAILS_PAUSE);
+  return ImportMessage.Detailed({ isRead });
 });
 
 const detailsOf = (videos: Videos, detailed: readonly string[]): readonly string[] =>
@@ -55,10 +59,7 @@ const detailSteps = (
 > =>
   pipe(
     Stream.fromIterable(videoIds),
-    Stream.mapEffect((videoId) => addDetails(videoId).pipe(Effect.ignore), {
-      concurrency: DETAILS_AT_ONCE,
-    }),
-    Stream.map(() => ImportMessage.Detailed()),
+    Stream.mapEffect(addDetails, { concurrency: DETAILS_AT_ONCE }),
     (details) =>
       Stream.concat(Stream.make(ImportMessage.FoundDetails({ total: videoIds.length })), details),
   );

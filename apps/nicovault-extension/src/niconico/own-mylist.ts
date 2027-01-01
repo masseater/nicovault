@@ -1,20 +1,11 @@
-import {
-  Array as Arr,
-  Effect,
-  Option,
-  Order,
-  Predicate,
-  Schema,
-  Semaphore,
-  Stream,
-  pipe,
-} from "effect";
+import { ExtensionArea } from "@nicovault/storage/content";
+import { Array as Arr, Effect, Option, Order, Predicate, Schema, Stream, pipe } from "effect";
 import { HttpClientRequest, HttpClientResponse } from "effect/http";
 import type { HttpClient, HttpClientError } from "effect/http";
 
 import { fetchMylists, mylistPage } from "./fetch-lists.ts";
 import type { SourceList } from "./fetch-lists.ts";
-import { API, apiClient } from "./niconico-client.ts";
+import { API, apiClient, isPassing } from "./niconico-client.ts";
 
 /** @hime5 extension.own-mylist.name */
 const NAME = "NicoVault";
@@ -31,14 +22,20 @@ const FULL = "REACHED_LIMIT_BY_MYLIST";
 /** @hime5 extension.own-mylist.conflict */
 const CONFLICT = 409;
 
+/** @hime5 extension.own-mylist.unauthorized */
+const UNAUTHORIZED = 401;
+
+/** @hime5 extension.own-mylist.logged-out */
+export const LOGGED_OUT = "LOGGED_OUT";
+
+/** @hime5 extension.own-mylist.ids-key */
+const IDS_KEY = "ownMylistIds";
+
 /** @hime5 extension.own-mylist.first-page */
 const FIRST_PAGE = 1;
 
 /** @hime5 extension.own-mylist.next */
 const NEXT = 1;
-
-/** @hime5 extension.own-mylist.one-at-a-time */
-const ONE_AT_A_TIME = Semaphore.makeUnsafe(NEXT);
 
 /** @hime5 extension.own-mylist.refusal */
 const Refusal = Schema.Struct({ meta: Schema.Struct({ errorCode: Schema.String }) });
@@ -55,23 +52,27 @@ const taggedError = Schema.TaggedError;
 
 export class MylistRefused extends taggedError<MylistRefused, { readonly brand: unique symbol }>()(
   "MylistRefused",
-  { code: Schema.String },
+  { code: Schema.String, isPassing: Schema.Boolean },
 ) {}
 
-const refused = Effect.fn(function* refused({ reason }: HttpClientError.HttpClientError) {
-  if (!Predicate.isTagged(reason, "StatusCodeError")) {
-    return yield* MylistRefused.make({ code: reason.message });
+const refused = Effect.fn(function* refused(failure: HttpClientError.HttpClientError) {
+  const { reason } = failure;
+  if (!("response" in reason)) {
+    return yield* MylistRefused.make({ code: reason.message, isPassing: isPassing(failure) });
   }
   const { response } = reason;
   if (response.status === CONFLICT) {
     return response;
+  }
+  if (response.status === UNAUTHORIZED) {
+    return yield* MylistRefused.make({ code: LOGGED_OUT, isPassing: true });
   }
   const code = yield* response.pipe(
     HttpClientResponse.schemaBodyJson(Refusal),
     Effect.map(({ meta }) => meta.errorCode),
     Effect.orElseSucceed(() => String(response.status)),
   );
-  return yield* MylistRefused.make({ code });
+  return yield* MylistRefused.make({ code, isPassing: isPassing(failure) });
 });
 
 const asked = Effect.fn(function* asked(request: HttpClientRequest.HttpClientRequest) {
@@ -79,11 +80,32 @@ const asked = Effect.fn(function* asked(request: HttpClientRequest.HttpClientReq
   return yield* client.execute(request).pipe(Effect.catchTag("HttpClientError", refused));
 });
 
+/** @hime5 extension.own-mylist.ids */
+const Ids = Schema.Array(Schema.Int);
+
+/** @hime5 extension.own-mylist.remembered */
+const remembered = ExtensionArea.pipe(
+  Effect.flatMap((area) => area.read(IDS_KEY)),
+  Effect.map(Schema.decodeUnknownOption(Ids)),
+  Effect.map(Option.getOrElse((): typeof Ids.Type => [])),
+);
+
+const remember = Effect.fn(function* remember(mylistId: number) {
+  const area = yield* ExtensionArea;
+  const known = yield* remembered;
+  yield* area.write(IDS_KEY, pipe(known, Arr.union([mylistId])));
+});
+
 const ownMylists = Effect.fn(function* ownMylists() {
-  const mylists = yield* fetchMylists();
+  const ids = yield* remembered;
+  const mylists = yield* fetchMylists().pipe(
+    Effect.catchTag("HttpClientError", (error) =>
+      refused(error).pipe(Effect.as<readonly Mylist[]>([])),
+    ),
+  );
   return pipe(
     mylists,
-    Arr.filter(({ name }) => OWN_NAME.test(name)),
+    Arr.filter(({ id, name }) => ids.includes(id) || OWN_NAME.test(name)),
     Arr.sortWith(({ id }) => id, Order.flip(Order.Number)),
   );
 });
@@ -107,6 +129,7 @@ const create = Effect.fn(function* create(known: readonly Mylist[]) {
     asked,
   );
   const { data } = yield* response.pipe(HttpClientResponse.schemaBodyJson(Created));
+  yield* remember(data.mylistId);
   return data.mylistId;
 });
 
@@ -122,7 +145,8 @@ const putInNew = Effect.fn(function* putInNew(known: readonly Mylist[], videoId:
   return yield* put(mylistId, videoId);
 });
 
-const register = Effect.fn(function* register(videoId: string) {
+/** @stability unstable */
+export const register = Effect.fn(function* register(videoId: string) {
   const known = yield* ownMylists();
   const intoNew = putInNew(known, videoId);
   yield* Arr.match(known, {
@@ -185,34 +209,11 @@ const takeOut = Effect.fn(function* takeOut({ id }: Mylist, videoId: string) {
   );
 });
 
-const unregister = Effect.fn(function* unregister(videoId: string) {
+/** @stability unstable */
+export const unregister = Effect.fn(function* unregister(videoId: string) {
   const known = yield* ownMylists();
   yield* Effect.forEach(known, (mylist) => takeOut(mylist, videoId), {
     concurrency: 1,
     discard: true,
   });
-});
-
-const isRefusal = Schema.is(MylistRefused);
-
-const codeOf = (error: Readonly<{ message: string }>): string => {
-  if (isRefusal(error)) {
-    return error.code;
-  }
-  return error.message;
-};
-
-/** @stability unstable */
-export const followSave = Effect.fn(function* followSave(videoId: string, isSaved: boolean) {
-  const change = pipe(
-    Option.some(register(videoId)),
-    Option.filter(() => isSaved),
-    Option.getOrElse(() => unregister(videoId)),
-  );
-  return yield* change.pipe(
-    Semaphore.withPermit(ONE_AT_A_TIME),
-    Effect.flip,
-    Effect.map(codeOf),
-    Effect.option,
-  );
 });

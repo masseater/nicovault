@@ -6,6 +6,7 @@ import { Command, Subscription } from "effect/ui";
 import {
   ChangeVault,
   ExportVault,
+  RefreshVault,
   RestoreVault,
   RunJudgment,
   SaveDraft,
@@ -31,7 +32,11 @@ import { Sidebar } from "./sidebar.ts";
  * @stability experimental
  */
 export const VaultPage = VaultPageDef.make({
-  init: (step) => step.set(FIRST_MODEL).run(ChangeVault.make({ change: { _tag: "Project" } })),
+  init: (step) =>
+    step
+      .set(FIRST_MODEL)
+      .run(ChangeVault.make({ change: { _tag: "Project" } }))
+      .run(RefreshVault.make({})),
   subscriptions: () => [
     Subscription.make(
       "import-requests",

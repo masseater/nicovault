@@ -20,6 +20,13 @@ export const Thumbnail = Schema.Struct({
   largeUrl: MissingText,
 });
 
+/** @hime5 core.normalize.list-thumbnail */
+const ListThumbnail = Schema.Struct({
+  url: MissingText,
+  middleUrl: MissingText,
+  largeUrl: MissingText,
+});
+
 /** @hime5 core.normalize.series */
 export const Series = Schema.Struct({
   id: Schema.Union([Schema.Int, Schema.String]),
@@ -56,11 +63,11 @@ export const ListItem = Schema.Struct({
   addedAt: MissingText,
   status: MissingText,
   video: Schema.Struct({
-    title: Schema.String,
-    registeredAt: Schema.String,
-    count: VideoCounts,
-    thumbnail: Thumbnail,
-    duration: NonNegativeInt,
+    title: MissingText,
+    registeredAt: MissingText,
+    count: VideoCounts.pipe(Schema.NullOr, Schema.optional),
+    thumbnail: ListThumbnail.pipe(Schema.NullOr, Schema.optional),
+    duration: NonNegativeInt.pipe(Schema.NullOr, Schema.optional),
     shortDescription: MissingText,
     owner: Named.pipe(Schema.NullOr, Schema.optional),
   }),

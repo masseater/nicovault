@@ -52,7 +52,7 @@ const VIDEO = {
   thumbnail: { url: "https://nicovideo.cdn.nimg.jp/thumbnails/9/9" },
 };
 
-const listItem = (videoId: string): Readonly<Record<string, unknown>> => ({
+export const listItem = (videoId: string): Readonly<Record<string, unknown>> => ({
   watchId: videoId,
   addedAt: "2024-02-13T09:56:10+09:00",
   status: "public",
@@ -65,7 +65,7 @@ const NOTHING = Option.getOrNull(Option.none());
 /** @hime5 extension.e2e.nobody */
 const NOBODY = { ownerType: "hidden", visibility: "hidden", id: NOTHING, name: NOTHING };
 
-const hiddenItem = (videoId: string): unknown => ({
+export const hiddenItem = (videoId: string): unknown => ({
   ...listItem(videoId),
   status: "hidden",
   video: { ...VIDEO, title: "非公開動画", owner: NOBODY },

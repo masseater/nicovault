@@ -6,7 +6,7 @@ import { HttpClientResponse } from "effect/http";
 import type { HttpClient } from "effect/http";
 
 import { LIKES_PATH, likesPage, readLiked } from "./fetch-likes.ts";
-import { API, apiClient } from "./niconico-client.ts";
+import { API, apiClient, patiently } from "./niconico-client.ts";
 
 /** @hime5 extension.fetch-lists.page-size */
 const PAGE_SIZE = 100;
@@ -101,7 +101,7 @@ const pageOf = Effect.fn(function* pageOf(source: typeof SourceList.Type, page: 
     WatchLater: () => watchLaterPage(path, page).pipe(Effect.map(uncut)),
     Mylist: () => mylistPage(path, page).pipe(Effect.map(uncut)),
   });
-  return yield* read.pipe(
+  return yield* patiently(read).pipe(
     Effect.mapError(({ message }) =>
       ListUnread.make({ message: `GET ${path}?page=${String(page)} ${message}` }),
     ),

@@ -8,6 +8,7 @@ import {
   Record,
   Result,
   Schema,
+  SynchronizedRef,
   pipe,
 } from "effect";
 
@@ -129,18 +130,27 @@ const committed = (
       Arr.map(({ store }) => store),
       Arr.dedupe,
     );
-    const transaction = database.transaction(stores, "readwrite");
-    transaction.addEventListener("complete", () => {
-      resume(Effect.void);
+    const started = Result.try({
+      try: () => database.transaction(stores, "readwrite"),
+      catch: failed,
     });
-    transaction.addEventListener("abort", () => {
-      resume(Effect.fail(failed(transaction.error)));
+    Result.match(started, {
+      onFailure: (failure) => {
+        resume(Effect.fail(failure));
+      },
+      onSuccess: (transaction) => {
+        transaction.addEventListener("complete", () => {
+          resume(Effect.void);
+        });
+        transaction.addEventListener("abort", () => {
+          resume(Effect.fail(failed(transaction.error)));
+        });
+        pipe(
+          changes,
+          Arr.map((change) => applied(transaction.objectStore(change.store), change)),
+        );
+      },
     });
-    return pipe(
-      changes,
-      Arr.map((change) => applied(transaction.objectStore(change.store), change)),
-      () => Effect.void,
-    );
   });
 
 export class VaultDb extends Context.Service<
@@ -159,29 +169,74 @@ export class VaultDb extends Context.Service<
   }>
 >()("@nicovault/storage/vault-db/VaultDb") {}
 
-const over = (database: IDBDatabase): Context.Service.Shape<typeof VaultDb> => {
-  const reading = (store: typeof StoreName.Type): IDBObjectStore =>
-    database.transaction(store, "readonly").objectStore(store);
+const over = (
+  connected: Effect.Effect<IDBDatabase, DatabaseFailed>,
+): Context.Service.Shape<typeof VaultDb> => {
+  const asked = <Value>(
+    store: typeof StoreName.Type,
+    ask: (rows: IDBObjectStore) => IDBRequest<Value>,
+  ): Effect.Effect<Value, DatabaseFailed> =>
+    connected.pipe(
+      Effect.flatMap((database) =>
+        settled(() => ask(database.transaction(store, "readonly").objectStore(store))),
+      ),
+    );
   return {
-    rows: (store) => settled(() => reading(store).getAll()),
+    rows: (store) => asked(store, (rows) => rows.getAll()),
     row: (store, key) =>
-      settled(() => reading(store).get(key)).pipe(Effect.map(Option.fromUndefinedOr)),
-    keys: (store) => settled(() => reading(store).getAllKeys()),
-    keysIn: ({ key, name, store }) => settled(() => reading(store).index(name).getAllKeys(key)),
+      asked(store, (rows) => rows.get(key)).pipe(Effect.map(Option.fromUndefinedOr)),
+    keys: (store) => asked(store, (rows) => rows.getAllKeys()),
+    keysIn: ({ key, name, store }) => asked(store, (rows) => rows.index(name).getAllKeys(key)),
     commit: (changes) =>
       Arr.match(changes, {
         onEmpty: () => Effect.void,
-        onNonEmpty: (some) => committed(database, some),
+        onNonEmpty: (some) =>
+          connected.pipe(Effect.flatMap((database) => committed(database, some))),
       }),
   };
 };
 
+/** @hime5 storage.vault-db.held */
+type Held = Option.Option<IDBDatabase>;
+
+const shut = (held: Held): Effect.Effect<Held> =>
+  Effect.fromOption(held).pipe(
+    Effect.map((database) => {
+      database.close();
+      return database.name;
+    }),
+    Effect.ignore,
+    Effect.as(Option.none()),
+  );
+
+const reopening = (
+  held: SynchronizedRef.SynchronizedRef<Held>,
+): Effect.Effect<IDBDatabase, DatabaseFailed> => {
+  const dropped = SynchronizedRef.updateEffect(held, shut);
+  const drop = (): void => {
+    Effect.runFork(dropped);
+  };
+  const open = opened.pipe(
+    Effect.map((database) => {
+      database.addEventListener("close", drop);
+      database.addEventListener("versionchange", drop);
+      return database;
+    }),
+  );
+  const keep = Effect.fn(function* keep(known: Held) {
+    const database = yield* Option.match(known, { onNone: () => open, onSome: Effect.succeed });
+    return [database, Option.some(database)] as const;
+  });
+  return SynchronizedRef.modifyEffect(held, keep);
+};
+
+/** @hime5 storage.vault-db.holder */
+const holder = Effect.acquireRelease(SynchronizedRef.make<Held>(Option.none()), (held) =>
+  SynchronizedRef.updateEffect(held, shut),
+);
+
 /** @hime5 storage.vault-db.vault-db-layer */
 export const vaultDbLayer = Layer.effect(
   VaultDb,
-  Effect.acquireRelease(opened, (database) =>
-    Effect.sync(() => {
-      database.close();
-    }),
-  ).pipe(Effect.map(over)),
+  holder.pipe(Effect.map(reopening), Effect.map(over)),
 );
