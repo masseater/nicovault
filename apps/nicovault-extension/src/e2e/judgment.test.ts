@@ -53,7 +53,7 @@ layer(allowedExtension, { buildPerTest: true, excludeTestServices: true })("judg
       const page = yield* judgedView;
       yield* steps([press(page, SAMPLE_BUTTON), shown(page, "未判定 15 件"), settle]);
       const sent = yield* Ref.get(asked);
-      const matched = yield* matchedCount(page);
+      const matched = yield* matchedCount(page, String(SAMPLE));
 
       expect(new Set(sent).size).toBe(SAMPLE);
       expect(sent).toHaveLength(SAMPLE);
@@ -77,7 +77,7 @@ layer(allowedExtension, { buildPerTest: true, excludeTestServices: true })("verd
       const stopped = yield* Ref.get(asked);
       yield* steps([settle, act(() => page.reload()), choose(page, VIEW_NAME)]);
       const sent = yield* Ref.get(asked);
-      const matched = yield* matchedCount(page);
+      const matched = yield* matchedCount(page, String(FINISHED));
 
       expect(sent).toStrictEqual(stopped);
       expect(matched).toBe(String(FINISHED));

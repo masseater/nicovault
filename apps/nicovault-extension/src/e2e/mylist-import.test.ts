@@ -27,14 +27,14 @@ const openedByEntry = Effect.fn(function* openedByEntry(page: Page) {
   return vault;
 });
 
-const imported = Effect.fn(function* imported(vault: Page, button: string) {
+const imported = Effect.fn(function* imported(vault: Page, button: string, wanted: string) {
   const dialog = vault.locator("dialog[open]");
   yield* press(dialog, button);
   yield* act(() => dialog.getByText("完了").waitFor());
   const troubles = yield* act(() => dialog.locator(".troubles li").allTextContents());
   const close = dialog.getByRole("button", { name: "閉じる", exact: true }).last();
   yield* steps([act(() => close.click()), settle]);
-  const matched = yield* matchedCount(vault);
+  const matched = yield* matchedCount(vault, wanted);
   return { matched, troubles };
 });
 
@@ -44,7 +44,7 @@ layer(shippedExtension, FRESH)("the lists of the account", (it) => {
     Effect.fn(function* whole() {
       const page = yield* openNiconico("/my/mylist");
       const vault = yield* openedByEntry(page);
-      const { matched, troubles } = yield* imported(vault, "5 個のリストを取り込む");
+      const { matched, troubles } = yield* imported(vault, "5 個のリストを取り込む", "6");
       const [likes, item, list] = troubles;
 
       expect(matched).toBe("6");
@@ -67,7 +67,7 @@ layer(shippedExtension, FRESH)("the lists of the account", (it) => {
         act(() => dialog.getByText("すべてのリスト").click()),
         act(() => dialog.getByText("最後の一覧").click()),
       ]);
-      const { matched } = yield* imported(vault, "1 個のリストを取り込む");
+      const { matched } = yield* imported(vault, "1 個のリストを取り込む", "1");
 
       expect(matched).toBe("1");
       expect(vaultTabs(context)).toHaveLength(ONLY_ONE);

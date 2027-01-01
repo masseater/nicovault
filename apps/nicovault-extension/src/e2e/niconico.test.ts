@@ -56,7 +56,7 @@ layer(shippedExtension, FRESH)("the single pool", (it) => {
         pressed(page, WATCH_BUTTON, false),
         settle,
       ]);
-      const matched = yield* matchedCount(vault);
+      const matched = yield* matchedCount(vault, "0");
       const sent = yield* Ref.get(asked);
 
       expect(matched).toBe("0");

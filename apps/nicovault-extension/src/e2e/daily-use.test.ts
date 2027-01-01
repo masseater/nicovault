@@ -4,7 +4,15 @@ import type { Page } from "playwright";
 import { expect } from "vite-plus/test";
 
 import { act, openVault, shippedExtension } from "./extension.fixture.ts";
-import { OK, WATCH_BUTTON, answering, saved, writesFrom } from "./niconico-answers.fixture.ts";
+import {
+  OK,
+  WATCH_BUTTON,
+  WRITES,
+  answering,
+  saved,
+  writesFrom,
+  reached,
+} from "./niconico-answers.fixture.ts";
 import { hiddenItem, listItem, openNiconico, pressed, servedNiconico } from "./niconico.fixture.ts";
 import {
   VIEW_NAME,
@@ -61,7 +69,12 @@ layer(shippedExtension, FRESH)("a mylist that cannot be changed now", (it) => {
         json: { data: { mylists: [{ id: 30, name: "NicoVault", itemsCount: 0 }] } },
       });
       yield* steps([act(() => page.reload()), pressed(page, WATCH_BUTTON, true), settle]);
-      yield* steps([act(() => page.reload()), pressed(page, WATCH_BUTTON, true), settle]);
+      yield* steps([
+        act(() => page.reload()),
+        pressed(page, WATCH_BUTTON, true),
+        settle,
+        reached(writes, WRITES.one),
+      ]);
 
       expect(note).toContain("ログイン後に自動で入ります");
       expect(writes).toStrictEqual(["POST /v1/users/me/mylists/30/items?itemId=sm9"]);
@@ -81,6 +94,7 @@ layer(shippedExtension, FRESH)("a mylist that cannot be changed now", (it) => {
       const writes = writesFrom(page);
       yield* act(() => page.goto("https://www.nicovideo.jp/watch/sm10"));
       yield* saved(page);
+      yield* reached(writes, WRITES.one);
 
       expect(writes).toStrictEqual(["POST /v1/users/me/mylists/30/items?itemId=sm10"]);
     }),
@@ -115,7 +129,7 @@ layer(shippedExtension, FRESH)("a video that is gone", (it) => {
       yield* steps([act(() => vault.reload()), shown(vault, GONE)]);
       const tile = vault.getByRole("article", { name: "動画 20" });
       const text = yield* act(() => tile.textContent());
-      const matched = yield* matchedCount(vault);
+      const matched = yield* matchedCount(vault, "20");
 
       expect(text).toContain(GONE);
       expect(matched).toBe("20");
@@ -166,7 +180,7 @@ layer(shippedExtension, FRESH)("an import that is done again", (it) => {
         choose(vault, VIEW_NAME),
       ]);
       const text = yield* act(() => tile.textContent());
-      const matched = yield* matchedCount(vault);
+      const matched = yield* matchedCount(vault, "1");
 
       expect(text).not.toContain(GONE);
       expect(text).toContain("陰陽師");

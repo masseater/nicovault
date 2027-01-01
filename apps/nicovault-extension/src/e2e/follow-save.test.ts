@@ -4,7 +4,15 @@ import type { Page } from "playwright";
 import { expect } from "vite-plus/test";
 
 import { act, openVault, shippedExtension } from "./extension.fixture.ts";
-import { OK, WATCH_BUTTON, answering, saved, writesFrom } from "./niconico-answers.fixture.ts";
+import {
+  OK,
+  WATCH_BUTTON,
+  WRITES,
+  answering,
+  saved,
+  writesFrom,
+  reached,
+} from "./niconico-answers.fixture.ts";
 import { likedItem, openNiconico, pressed } from "./niconico.fixture.ts";
 import {
   VIEW_NAME,
@@ -55,6 +63,7 @@ layer(shippedExtension, FRESH)("a save on Niconico", (it) => {
       const page = yield* openNiconico("/watch/sm9");
       const writes = writesFrom(page);
       yield* saved(page);
+      yield* reached(writes, WRITES.two);
 
       expect(writes).toStrictEqual([
         `POST /v1/users/me/mylists name=NicoVault&${SETTINGS}`,
@@ -75,6 +84,7 @@ layer(shippedExtension, FRESH)("a save on Niconico", (it) => {
         pressed(page, WATCH_BUTTON, false),
         settle,
       ]);
+      yield* reached(writes, WRITES.four);
 
       expect(writes).toStrictEqual([
         "POST /v1/users/me/mylists/20/items?itemId=sm9",
@@ -102,7 +112,7 @@ layer(shippedExtension, FRESH)("the panel after a save", (it) => {
         choose(vault, VIEW_NAME),
         shown(vault, "動画 sm9"),
       ]);
-      const matched = yield* matchedCount(vault);
+      const matched = yield* matchedCount(vault, "1");
 
       expect(matched).toBe("1");
     }),
@@ -119,7 +129,12 @@ layer(shippedExtension, FRESH)("a like on Niconico", (it) => {
       const summary = { hasNext: false, canGetNextPage: false };
       yield* answering(page, { path: "/likes?*", status: OK, json: { data: { items, summary } } });
       const writes = writesFrom(page);
-      yield* steps([press(page, "いいね！"), pressed(page, WATCH_BUTTON, true), settle]);
+      yield* steps([
+        press(page, "いいね！"),
+        pressed(page, WATCH_BUTTON, true),
+        settle,
+        reached(writes, WRITES.one),
+      ]);
       const pickers = yield* act(() => page.locator(".nicovault-picker").count());
 
       expect(pickers).toBe(NOTHING);

@@ -1,5 +1,4 @@
-import type { Effect } from "effect";
-import { Array as Arr, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, Schedule, String as Str, pipe } from "effect";
 import type { Page, Request } from "playwright";
 
 import { act } from "./extension.fixture.ts";
@@ -43,6 +42,19 @@ export const writesFrom = (page: Page): readonly string[] => {
   });
   return seen;
 };
+
+/** @hime5 extension.e2e.niconico-answers.catch-up */
+const CATCH_UP = { times: 80, schedule: Schedule.spaced("100 millis") };
+
+/** @hime5 extension.e2e.niconico-answers.writes */
+export const WRITES = { one: 1, two: 2, four: 4 };
+
+export const reached = (writes: readonly string[], count: number): Effect.Effect<void> =>
+  Effect.suspend(() => Effect.succeed(writes.length)).pipe(
+    Effect.filterOrFail((length) => length >= count),
+    Effect.retry(CATCH_UP),
+    Effect.ignore,
+  );
 
 export const saved = (page: Page): Effect.Effect<void> =>
   steps([act(() => page.locator(WATCH_BUTTON).click()), pressed(page, WATCH_BUTTON, true), settle]);

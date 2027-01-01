@@ -45,11 +45,11 @@ layer(shippedExtension, { buildPerTest: true, excludeTestServices: true })("a vi
         shown(page, "このビューに動画はまだありません"),
         added(page, "動画 20"),
       ]);
-      const byHand = yield* matchedCount(page);
+      const byHand = yield* matchedCount(page, "1");
       yield* conditioned(page, "動画 3");
-      const both = yield* matchedCount(page);
+      const both = yield* matchedCount(page, "2");
       yield* steps([press(page, "文字の条件を消す"), settle]);
-      const left = yield* matchedCount(page);
+      const left = yield* matchedCount(page, "1");
       yield* steps([
         press(tile(page, "動画 20"), "このビューから外す"),
         shown(page, "このビューに動画はまだありません"),
