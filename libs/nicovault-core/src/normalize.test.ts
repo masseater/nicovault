@@ -82,6 +82,28 @@ describe(recordFromListItem, () => {
       seriesId: NOTHING,
     });
   });
+
+  it("takes a hidden video whose owner has no id as gone", () => {
+    const item = {
+      watchId: "sm10571277",
+      addedAt: ADDED_AT,
+      status: "hidden",
+      video: {
+        title: "非公開動画",
+        registeredAt: ADDED_AT,
+        count: { view: 1, comment: 2, mylist: 3, like: 0 },
+        thumbnail: { url: "small" },
+        duration: 10,
+        owner: { id: NOTHING, name: NOTHING },
+      },
+    };
+
+    expect(recordFromListItem({ item, at: SAVED_AT })).toMatchObject({
+      isDeletedOnRemote: true,
+      ownerId: NOTHING,
+      ownerName: NOTHING,
+    });
+  });
 });
 
 describe(toDecisionState, () => {

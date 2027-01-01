@@ -9,7 +9,7 @@ import {
 import type { ExtensionArea, VaultDb } from "@nicovault/storage";
 import { Effect, Layer, ManagedRuntime, Schema } from "effect";
 
-import { openVault } from "./open-vault.ts";
+import { openImport, openVault } from "./open-vault.ts";
 
 /** @hime5 extension.service-worker.runtime */
 const runtime = vaultDbLayer.pipe(Layer.merge(extensionAreaLayer), ManagedRuntime.make);
@@ -20,6 +20,7 @@ const done = Effect.fn(function* done(message: unknown) {
     UpsertCapturedVideo: ({ video }) => upsertVideos([video]).pipe(Effect.as(true)),
     RemoveSavedVideo: ({ videoId }) => removeVideo(videoId).pipe(Effect.as(false)),
     OpenVaultTab: () => openVault().pipe(Effect.as(false)),
+    OpenImport: () => openImport().pipe(Effect.as(false)),
   });
 });
 

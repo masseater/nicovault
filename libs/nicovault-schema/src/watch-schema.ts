@@ -8,7 +8,7 @@ const MissingText = Schema.String.pipe(Schema.NullOr, Schema.optional);
 
 /** @hime5 core.normalize.named */
 export const Named = Schema.Struct({
-  id: Schema.Union([Schema.Int, Schema.String]),
+  id: Schema.Union([Schema.Int, Schema.String]).pipe(Schema.NullOr),
   nickname: MissingText,
   name: MissingText,
 });

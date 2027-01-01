@@ -8,12 +8,13 @@ import { UiSchema } from "effect/ui";
 export const ImportMessage = UiSchema.TaggedEnum({
   ToggledList: { key: Schema.String },
   ToggledDetails: {},
+  ToggledAll: {},
   Started: {},
   Took: { count: Schema.Int },
   FoundDetails: { total: Schema.Int },
   Detailed: {},
   Finished: {},
-  Failed: {},
+  Troubled: { text: Schema.String },
   Stopped: {},
   Closed: {},
 });

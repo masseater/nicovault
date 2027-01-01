@@ -20,7 +20,7 @@ type Content = View.Content<typeof ImportMessage.Type>;
 export const ImportEvents = UiSchema.TaggedEnum({ Dismissed: {} });
 
 /** @hime5 extension.import-dialog.phase */
-const Phase = Schema.Literals(["choosing", "running", "finished", "stopped", "failed"]);
+const Phase = Schema.Literals(["choosing", "running", "finished", "stopped"]);
 
 /** @hime5 extension.import-dialog.endings */
 const ENDINGS: Readonly<Record<typeof Phase.Type, string>> = {
@@ -28,7 +28,6 @@ const ENDINGS: Readonly<Record<typeof Phase.Type, string>> = {
   running: "",
   finished: "完了",
   stopped: "中断しました",
-  failed: "ニコニコから読めず、途中で止まりました",
 };
 
 /** @hime5 extension.import-dialog.none */
@@ -45,7 +44,8 @@ const ImportDialogDef = Html.component({
   name: "ImportDialog",
   props: Schema.Struct({ detailed: Schema.Array(Schema.String) }),
   model: Schema.Struct({
-    chosen: Schema.Array(Schema.String),
+    skipped: Schema.Array(Schema.String),
+    troubles: Schema.Array(Schema.String),
     wantsDetails: Schema.Boolean,
     phase: Phase,
     taken: Schema.Int,
@@ -63,6 +63,23 @@ const keyOf = (source: typeof SourceList.Type): string =>
     Mylist: ({ id }) => `mylist-${String(id)}`,
   });
 
+type Lists = AsyncResult.AsyncResult<readonly (typeof SourceList.cases.Mylist.Type)[], unknown>;
+
+const sourcesIn = (lists: Lists): readonly (typeof SourceList.Type)[] =>
+  pipe(
+    AsyncResult.value(lists),
+    Option.match({
+      onNone: () => [],
+      onSome: (mylists) => [SourceList.cases.WatchLater.make({}), ...mylists],
+    }),
+  );
+
+const chosenOf = (lists: Lists, skipped: readonly string[]): readonly (typeof SourceList.Type)[] =>
+  pipe(
+    sourcesIn(lists),
+    Arr.filter((source) => !skipped.includes(keyOf(source))),
+  );
+
 const ListChoice = ImportDialogDef.fragment(
   (
     html,
@@ -71,12 +88,12 @@ const ListChoice = ImportDialogDef.fragment(
       name,
       source,
     }: Readonly<{ name: string; count: string; source: typeof SourceList.Type }>,
-    chosen: readonly string[],
+    skipped: readonly string[],
   ) => {
     const key = keyOf(source);
     const box = html.input
       .attr("type", "checkbox")
-      .checked(chosen.includes(key))
+      .checked(!skipped.includes(key))
       .on("change", ImportMessage.ToggledList({ key }));
     const label = html.span.class("list-name").children(name);
     const number = html.span.class("count").children(count);
@@ -84,10 +101,19 @@ const ListChoice = ImportDialogDef.fragment(
   },
 );
 
+const AllChoice = ImportDialogDef.fragment((html, skipped: readonly string[]) => {
+  const box = html.input
+    .attr("type", "checkbox")
+    .checked(Arr.isReadonlyArrayEmpty(skipped))
+    .on("change", ImportMessage.ToggledAll());
+  const label = html.span.class("list-name").children("すべてのリスト");
+  return html.label.class("list-choice list-all").children(box, label);
+});
+
 const Choosing = ImportDialogDef.fragment(
   (
     html,
-    { chosen, wantsDetails }: Readonly<{ chosen: readonly string[]; wantsDetails: boolean }>,
+    { skipped, wantsDetails }: Readonly<{ skipped: readonly string[]; wantsDetails: boolean }>,
   ) =>
     AsyncResult.match(html.queries.mylists, {
       onInitial: (): readonly Content[] => [
@@ -105,11 +131,12 @@ const Choosing = ImportDialogDef.fragment(
           .children("ニコニコにログイン"),
       ],
       onSuccess: ({ value }) => [
+        AllChoice(html, skipped),
         html.ul.class("list-choices").children(
           ListChoice(
             html,
             { name: "あとで見る", count: "", source: { _tag: "WatchLater" } },
-            chosen,
+            skipped,
           ),
           ...pipe(
             value,
@@ -117,7 +144,7 @@ const Choosing = ImportDialogDef.fragment(
               ListChoice(
                 html,
                 { name: source.name, count: source.count.toLocaleString(), source },
-                chosen,
+                skipped,
               ),
             ),
           ),
@@ -158,16 +185,29 @@ const progressText = ({
   );
 };
 
+const Troubles = ImportDialogDef.fragment((html, troubles: readonly string[]) =>
+  html.ul.class("troubles").children(
+    ...pipe(
+      troubles,
+      Arr.map((text) => html.li.key(text).children(text)),
+    ),
+  ),
+);
+
 const ActionsFor = ImportDialogDef.fragment(
-  (html, { chosen, phase }: Readonly<{ chosen: readonly string[]; phase: typeof Phase.Type }>) => {
+  (
+    html,
+    { phase, skipped }: Readonly<{ skipped: readonly string[]; phase: typeof Phase.Type }>,
+  ) => {
     if (phase === "choosing") {
+      const { length } = chosenOf(html.queries.mylists, skipped);
       return [
         TextButton({ html, label: "やめる", onPress: ImportMessage.Closed() }),
         TextButton({
           html,
-          label: "取り込む",
+          label: `${length.toLocaleString()} 個のリストを取り込む`,
           tone: "strong",
-          disabled: Arr.isReadonlyArrayEmpty(chosen),
+          disabled: length === NONE,
           onPress: ImportMessage.Started(),
         }),
       ];
@@ -182,7 +222,8 @@ const ActionsFor = ImportDialogDef.fragment(
 /** @stability experimental */
 export const ImportDialog = ImportDialogDef.make({
   init: () => ({
-    chosen: [],
+    skipped: [],
+    troubles: [],
     wantsDetails: true,
     phase: "choosing",
     taken: 0,
@@ -191,23 +232,22 @@ export const ImportDialog = ImportDialogDef.make({
   }),
   update: {
     ToggledList: (step, { key }) => {
-      const { chosen } = step.model;
-      if (chosen.includes(key)) {
-        return step.evolve({ chosen: pipe(chosen, Arr.difference([key])) });
+      const { skipped } = step.model;
+      if (skipped.includes(key)) {
+        return step.evolve({ skipped: pipe(skipped, Arr.difference([key])) });
       }
-      return step.evolve({ chosen: [...chosen, key] });
+      return step.evolve({ skipped: [...skipped, key] });
+    },
+    ToggledAll: (step) => {
+      if (Arr.isReadonlyArrayEmpty(step.model.skipped)) {
+        return step.evolve({ skipped: pipe(sourcesIn(step.queries.mylists), Arr.map(keyOf)) });
+      }
+      return step.evolve({ skipped: [] });
     },
     ToggledDetails: (step) => step.evolve({ wantsDetails: !step.model.wantsDetails }),
     Started: (step) => {
-      const { chosen, wantsDetails } = step.model;
-      const mylists = pipe(
-        AsyncResult.value(step.queries.mylists),
-        Option.getOrElse(() => []),
-      );
-      const sources = pipe(
-        [SourceList.cases.WatchLater.make({}), ...mylists],
-        Arr.filter((source) => chosen.includes(keyOf(source))),
-      );
+      const { skipped, wantsDetails } = step.model;
+      const sources = chosenOf(step.queries.mylists, skipped);
       const { detailed } = step.props;
       return step
         .evolve({ phase: "running" })
@@ -217,7 +257,7 @@ export const ImportDialog = ImportDialogDef.make({
     FoundDetails: (step, { total }) => step.evolve({ detailTotal: total }),
     Detailed: (step) => step.evolve({ details: (done) => done + ONE }),
     Finished: (step) => step.evolve({ phase: "finished" }),
-    Failed: (step) => step.evolve({ phase: "failed" }),
+    Troubled: (step, { text }) => step.evolve({ troubles: [...step.model.troubles, text] }),
     Stopped: (step) => step.evolve({ phase: "stopped" }).run(Command.interrupt(ImportLists)),
     Closed: (step) => step.emit(ImportEvents.Dismissed()),
   },
@@ -229,7 +269,7 @@ export const ImportDialog = ImportDialogDef.make({
     const body = pipe(
       Choosing(html, model),
       Option.liftPredicate(() => model.phase === "choosing"),
-      Option.getOrElse((): readonly Content[] => [status]),
+      Option.getOrElse((): readonly Content[] => [status, Troubles(html, model.troubles)]),
     );
     return Modal({
       html,

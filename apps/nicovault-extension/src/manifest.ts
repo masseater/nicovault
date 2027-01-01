@@ -2,7 +2,7 @@
 export const MANIFEST = {
   manifest_version: 3,
   name: "NicoVault",
-  version: "0.1.0",
+  version: "0.2.0",
   description:
     "ニコニコ動画のマイリストボタンを単一プールへの1クリック保存に上書きし、スマートビューと明示許可時のみ動くJev/Clef判定で整理する拡張機能",
   icons: { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },

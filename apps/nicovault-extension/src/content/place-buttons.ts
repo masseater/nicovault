@@ -1,6 +1,6 @@
 import { Array as Arr, Option, pipe } from "effect";
 
-import { isListPage, videoIn } from "./find-video.ts";
+import { isListPage, isMylistPage, videoIn } from "./find-video.ts";
 import { mark, vaultButton, videoOf } from "./vault-button.ts";
 import type { Marks } from "./vault-button.ts";
 
@@ -18,6 +18,12 @@ const HEADER = ".nico-CommonHeaderRoot";
 
 /** @hime5 extension.place-buttons.open */
 export const OPEN = "nicovault-open";
+
+/** @hime5 extension.place-buttons.import */
+export const IMPORT = "nicovault-import";
+
+/** @hime5 extension.place-buttons.mylist-menu */
+const MYLIST_MENU = '[class*="MylistSide"] li';
 
 const found = (selector: string): Option.Option<HTMLElement> =>
   Option.fromNullOr(globalThis.document.querySelector<HTMLElement>(selector));
@@ -117,8 +123,38 @@ const inHeader = (): Option.Option<HTMLElement> =>
     }),
   );
 
+const importRow = (): HTMLElement => {
+  const row = globalThis.document.createElement("li");
+  row.className = `${IMPORT}-row`;
+  const button = globalThis.document.createElement("button");
+  button.type = "button";
+  button.className = IMPORT;
+  button.textContent = "自分のマイリストを取り込む";
+  row.append(button);
+  return row;
+};
+
+const onMylistPage = (): Option.Option<HTMLElement> => {
+  const placed = found(`.${IMPORT}-row`);
+  if (!isMylistPage(globalThis.location.href)) {
+    return pipe(placed, Option.map(without));
+  }
+  return pipe(
+    found(MYLIST_MENU),
+    Option.orElse(() => found(`.${OPEN}`)),
+    Option.map((anchor) => {
+      const row = pipe(placed, Option.getOrElse(importRow));
+      if (anchor.nextElementSibling !== row) {
+        anchor.after(row);
+      }
+      return row;
+    }),
+  );
+};
+
 export const placeButtons = (marks: Marks): readonly (readonly string[])[] => {
   inHeader();
+  onMylistPage();
   return pipe(
     [onWatchPage(), ...onCards()],
     Arr.getSomes,

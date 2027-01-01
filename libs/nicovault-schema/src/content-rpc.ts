@@ -8,6 +8,7 @@ export const ContentRequest = Schema.TaggedUnion({
   UpsertCapturedVideo: { video: VideoRecord },
   RemoveSavedVideo: { videoId: VideoId },
   OpenVaultTab: {},
+  OpenImport: {},
 });
 
 /** @hime5 storage.content-rpc.response */

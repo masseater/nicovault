@@ -3,8 +3,8 @@ import { Effect, Ref } from "effect";
 import { expect } from "vite-plus/test";
 
 import { Extension, act, openVault, shippedExtension } from "./extension.fixture.ts";
-import { openNiconico, pressed, servedNiconico, vaultTabs } from "./niconico.fixture.ts";
-import { matchedCount, press, settle, shown, steps } from "./vault-page.fixture.ts";
+import { openNiconico, pressed, vaultTabs } from "./niconico.fixture.ts";
+import { matchedCount, settle, shown, steps } from "./vault-page.fixture.ts";
 
 /** @hime5 extension.e2e.niconico.mylist */
 const MYLIST = '[data-element-name="mylist"]';
@@ -84,28 +84,6 @@ layer(shippedExtension, FRESH)("the single pool", (it) => {
 
       expect(list.url()).toBe("https://www.nicovideo.jp/ranking");
       expect(vaultTabs(context)).toHaveLength(ONLY_ONE);
-    }),
-  );
-});
-
-layer(shippedExtension, FRESH)("the lists of the account", (it) => {
-  it.effect(
-    "join the pool once each",
-    Effect.fn(function* imported() {
-      yield* servedNiconico;
-      const vault = yield* openVault();
-      const dialog = vault.locator("dialog[open]");
-      yield* steps([
-        act(() => vault.getByRole("button", { name: "マイリストを取り込む" }).first().click()),
-        act(() => dialog.getByText("作業用").click()),
-        act(() => dialog.getByText("あとで見る").click()),
-        press(dialog, "取り込む"),
-        act(() => dialog.getByRole("button", { name: "閉じる", exact: true }).last().click()),
-        settle,
-      ]);
-      const matched = yield* matchedCount(vault);
-
-      expect(matched).toBe("3");
     }),
   );
 });

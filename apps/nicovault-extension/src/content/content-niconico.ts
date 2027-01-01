@@ -84,6 +84,7 @@ const answered = Effect.fn(function* answered(shown: Shown, press: typeof Press.
   yield* Press.match(press, {
     Toggled: ({ videoId }) => toggled(shown, videoId),
     Opened: () => sent({ _tag: "OpenVaultTab" }).pipe(Effect.asVoid),
+    Imported: () => sent({ _tag: "OpenImport" }).pipe(Effect.asVoid),
   });
 }, Effect.exit);
 

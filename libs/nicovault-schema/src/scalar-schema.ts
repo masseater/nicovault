@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 
 /** @hime5 core.scalar-schema.video-id */
-export const VideoId = Schema.String.check(Schema.isPattern(/^(?:sm|nm|so)?\d+$/u));
+export const VideoId = Schema.String.check(Schema.isPattern(/^(?:[a-z]{2})?\d+$/u));
 
 /** @hime5 core.scalar-schema.least */
 const LEAST = 0;

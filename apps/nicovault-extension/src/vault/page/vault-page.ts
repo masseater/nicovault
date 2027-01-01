@@ -1,7 +1,7 @@
 import { MATCHED } from "@nicovault/schema";
-import { Array as Arr, Option, Predicate, Record, pipe } from "effect";
+import { Array as Arr, Option, Predicate, Record, Stream, pipe } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command } from "effect/ui";
+import { Command, Subscription } from "effect/ui";
 
 import {
   ChangeVault,
@@ -10,6 +10,7 @@ import {
   RunJudgment,
   SaveDraft,
 } from "#/vault/commands/index.ts";
+import { importRequests } from "#/vault/data/index.ts";
 import {
   ALL_VIDEOS,
   FIRST_MODEL,
@@ -18,6 +19,7 @@ import {
   unsaved,
   withUnsaved,
   showing,
+  PageMessage,
 } from "#/vault/state/index.ts";
 
 import { PageBody } from "./page-body.ts";
@@ -30,6 +32,12 @@ import { Sidebar } from "./sidebar.ts";
  */
 export const VaultPage = VaultPageDef.make({
   init: (step) => step.set(FIRST_MODEL).run(ChangeVault.make({ change: { _tag: "Project" } })),
+  subscriptions: () => [
+    Subscription.make(
+      "import-requests",
+      importRequests.pipe(Stream.map(() => PageMessage.OpenedDialog({ dialog: "import" }))),
+    ),
+  ],
   update: {
     ChoseView: (step, { viewId }) => step.evolve({ viewId, tab: MATCHED, problem: "" }),
     RequestedView: (step, { view }) =>

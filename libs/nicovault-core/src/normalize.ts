@@ -24,7 +24,8 @@ const ownerOf = (
   return {
     ownerId: pipe(
       known,
-      Option.map(({ id }) => String(id)),
+      Option.flatMap(({ id }) => Option.fromNullOr(id)),
+      Option.map(String),
       Option.getOrNull,
     ),
     ownerName: pipe(
@@ -115,7 +116,7 @@ export const recordFromListItem = ({
   registeredAt: video.registeredAt,
   thumbnailUrl: thumbnailOf(video.thumbnail),
   counts: video.count,
-  isDeletedOnRemote: status === "deleted",
+  isDeletedOnRemote: status === "deleted" || status === "hidden",
 });
 
 export const toDecisionState = ({

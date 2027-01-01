@@ -141,3 +141,31 @@
     outline-offset: 2px;
   }
 }
+
+.nicovault-import-row {
+  flex: none;
+  align-self: center;
+  list-style: none;
+}
+
+.nicovault-import {
+  inline-size: 100%;
+  min-block-size: 40px;
+  padding-inline: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: oklch(99% 0 0);
+  text-align: start;
+  cursor: pointer;
+  background: oklch(26% 0 0);
+  border: 0;
+
+  &:hover {
+    background: oklch(36% 0 0);
+  }
+
+  &:focus-visible {
+    outline: 2px solid oklch(60% 0.19 255);
+    outline-offset: 2px;
+  }
+}

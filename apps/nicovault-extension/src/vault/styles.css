@@ -956,8 +956,24 @@ ol {
   background: var(--hover);
 }
 
+.list-all {
+  font-weight: 700;
+}
+
 .list-name {
   flex: 1;
+}
+
+.troubles {
+  max-block-size: 240px;
+  padding-inline-start: 18px;
+  overflow: auto;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.troubles:empty {
+  display: none;
 }
 
 .list-choice .count {

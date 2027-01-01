@@ -18,6 +18,12 @@ const LIST_PAGE = `<!doctype html><title>ranking</title>
 <a href="/watch/sm9" style="display:block;inline-size:200px"><div role="img" style="block-size:110px"></div>動画 9</a>
 <a href="/watch/sm10" style="display:block;inline-size:200px"><div role="img" style="block-size:110px"></div>動画 10</a>`;
 
+/** @hime5 extension.e2e.mylist-page */
+const MYLIST_PAGE = `<!doctype html><title>mylist</title>
+<header class="nico-CommonHeaderRoot"><div>niconico</div><div>ログイン</div></header>
+<ul class="SubMenuLinkList MylistSideContainer-categoryList" style="inline-size:184px">
+<li><a href="/my/mylist">マイリスト一覧</a></li></ul>`;
+
 const watchPayload = (videoId: string): unknown => ({
   data: {
     video: {
@@ -36,25 +42,50 @@ const watchPayload = (videoId: string): unknown => ({
   },
 });
 
-const listItem = (videoId: string): unknown => ({
+/** @hime5 extension.e2e.video */
+const VIDEO = {
+  registeredAt: "2024-02-13T09:54:03+09:00",
+  count: { view: 1, comment: 2, mylist: 3, like: 4 },
+  duration: 259,
+  shortDescription: "説明",
+  thumbnail: { url: "https://nicovideo.cdn.nimg.jp/thumbnails/9/9" },
+};
+
+const listItem = (videoId: string): Readonly<Record<string, unknown>> => ({
   watchId: videoId,
   addedAt: "2024-02-13T09:56:10+09:00",
   status: "public",
-  video: {
-    title: `動画 ${videoId}`,
-    registeredAt: "2024-02-13T09:54:03+09:00",
-    count: { view: 1, comment: 2, mylist: 3, like: 4 },
-    duration: 259,
-    shortDescription: "説明",
-    thumbnail: { url: "https://nicovideo.cdn.nimg.jp/thumbnails/9/9" },
-    owner: { id: "4", name: "中の" },
-  },
+  video: { ...VIDEO, title: `動画 ${videoId}`, owner: { id: "4", name: "中の" } },
+});
+
+/** @hime5 extension.e2e.nothing */
+const NOTHING = Option.getOrNull(Option.none());
+
+/** @hime5 extension.e2e.nobody */
+const NOBODY = { ownerType: "hidden", visibility: "hidden", id: NOTHING, name: NOTHING };
+
+const hiddenItem = (videoId: string): unknown => ({
+  ...listItem(videoId),
+  status: "hidden",
+  video: { ...VIDEO, title: "非公開動画", owner: NOBODY },
 });
 
 /** @hime5 extension.e2e.own-lists */
 const OWN_LISTS: Readonly<Record<string, unknown>> = {
-  mylists: { mylists: [{ id: 7, name: "作業用", itemsCount: 2 }] },
-  "7": { mylist: { items: [listItem("sm1"), listItem("sm2")], hasNext: false } },
+  mylists: {
+    mylists: [
+      { id: 7, name: "作業用", itemsCount: 4 },
+      { id: 8, name: "壊れた一覧", itemsCount: 1 },
+      { id: 9, name: "最後の一覧", itemsCount: 1 },
+    ],
+  },
+  "9": { mylist: { items: [listItem("sm4")], hasNext: false } },
+  "7": {
+    mylist: {
+      items: [listItem("sm1"), listItem("sm2"), hiddenItem("zb5"), { watchId: "sm6" }],
+      hasNext: false,
+    },
+  },
   "watch-later": { watchLater: { items: [listItem("sm2"), listItem("so3")], hasNext: false } },
 };
 
@@ -76,6 +107,7 @@ const servedFor = (path: string): Parameters<Route["fulfill"]>[0] => {
   return Match.value(first).pipe(
     Match.when("api", () => ({ json: watchPayload(videoId) })),
     Match.when("v1", () => ({ json: { data: OWN_LISTS[videoId] } })),
+    Match.when("my", () => ({ ...HTML, body: MYLIST_PAGE })),
     Match.when("watch", () => ({ ...HTML, body: WATCH_PAGE })),
     Match.when("ranking", () => ({ ...HTML, body: LIST_PAGE })),
     Match.orElse(() => ({ status: 404, body: "" })),
