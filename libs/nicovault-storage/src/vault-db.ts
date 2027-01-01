@@ -1,4 +1,15 @@
-import { Array as Arr, Context, Effect, Layer, Match, Option, Record, Schema, pipe } from "effect";
+import {
+  Array as Arr,
+  Context,
+  Effect,
+  Layer,
+  Match,
+  Option,
+  Record,
+  Result,
+  Schema,
+  pipe,
+} from "effect";
 
 import { DatabaseFailed } from "./database-failed.ts";
 
@@ -59,18 +70,22 @@ export type Change =
 const failed = (cause: unknown): DatabaseFailed => DatabaseFailed.make({ cause });
 
 const settled = <Value>(open: () => IDBRequest<Value>): Effect.Effect<Value, DatabaseFailed> =>
-  Effect.try({ try: open, catch: failed }).pipe(
-    Effect.flatMap((request) =>
-      Effect.callback<Value, DatabaseFailed>((resume) => {
+  Effect.callback((resume) => {
+    const asked = Result.try({ try: open, catch: failed });
+    Result.match(asked, {
+      onFailure: (failure) => {
+        resume(Effect.fail(failure));
+      },
+      onSuccess: (request) => {
         request.addEventListener("success", () => {
           resume(Effect.succeed(request.result));
         });
         request.addEventListener("error", () => {
           resume(Effect.fail(failed(request.error)));
         });
-      }),
-    ),
-  );
+      },
+    });
+  });
 
 const lay = (database: IDBDatabase): readonly IDBIndex[] =>
   pipe(

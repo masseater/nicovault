@@ -6,7 +6,7 @@ import {
   sampleView,
   verdictsOf,
 } from "@nicovault/core/samples";
-import { Effect, Option, Redacted, Schema, Stream } from "effect";
+import { Array as Arr, Effect, Option, Redacted, Scheduler, Schema, Stream, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
 import { freshVault } from "#/samples/index.ts";
@@ -222,5 +222,26 @@ layer(freshVault, { buildPerTest: true })("savedIds", (it) => {
 
         expect(ids).toStrictEqual(keys);
       }),
+  );
+});
+
+/** @hime5 storage.vault-test.reads */
+const READS = 2000;
+
+/** @hime5 storage.vault-test.every-step */
+const EVERY_STEP = 1;
+
+layer(freshVault, { buildPerTest: true })("a busy page", (it) => {
+  it.effect("gets every answer when the runtime yields after each step", () =>
+    Effect.gen(function* busy() {
+      const database = yield* VaultDb;
+      const answers = yield* pipe(
+        Arr.makeBy(READS, () => database.keys("videos")),
+        (reads) => Effect.all(reads, { concurrency: "unbounded" }),
+        Effect.provideService(Scheduler.MaxOpsBeforeYield, EVERY_STEP),
+      );
+
+      expect(answers).toHaveLength(READS);
+    }),
   );
 });
