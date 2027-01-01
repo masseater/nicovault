@@ -25,13 +25,13 @@ const problemsOf = Effect.fn(function* problemsOf(page: Page) {
 
 layer(allowedExtension, { buildPerTest: true, excludeTestServices: true })("the page", (it) => {
   it.effect(
-    "has no accessibility problem in the list, a view and the dialogs",
+    "has no accessibility problem in the home, a list and the dialogs",
     Effect.fn(function* accessible() {
       const page = yield* judgedView;
       const view = yield* problemsOf(page);
-      yield* press(page, "＋ AI で選ぶ条件");
+      yield* press(page, "＋ AI に見分けてもらう");
       const dialog = yield* problemsOf(page);
-      yield* steps([act(() => page.keyboard.press("Escape")), choose(page, "すべての動画")]);
+      yield* steps([act(() => page.keyboard.press("Escape")), choose(page, "ホーム")]);
       yield* act(() => page.emulateMedia({ colorScheme: "dark" }));
       const dark = yield* problemsOf(page);
 

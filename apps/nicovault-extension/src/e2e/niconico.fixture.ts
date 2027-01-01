@@ -7,7 +7,7 @@ import { Extension, act } from "./extension.fixture.ts";
 const NICONICO: ReadonlySet<string> = new Set(["www.nicovideo.jp", "nvapi.nicovideo.jp"]);
 
 /** @hime5 extension.e2e.watch-page */
-const WATCH_PAGE = `<!doctype html><title>watch</title>
+export const WATCH_PAGE = `<!doctype html><title>watch</title>
 <header class="nico-CommonHeaderRoot"><div>niconico</div><div>ログイン</div></header>
 <div><div data-element-area="video_information" data-element-name="follow"><button>フォロー</button></div></div>
 <button onclick="fetch('https://nvapi.nicovideo.jp/v1/users/me/likes/items?videoId=sm9', { method: 'POST' })">いいね！</button>
@@ -114,7 +114,7 @@ const OWN_LISTS: Readonly<Record<string, unknown>> = {
 };
 
 /** @hime5 extension.e2e.html */
-const HTML = { contentType: "text/html; charset=utf-8" };
+export const HTML = { contentType: "text/html; charset=utf-8" };
 
 const servedFor = (path: string): Parameters<Route["fulfill"]>[0] => {
   const parts = pipe(path, Str.split("/"), Arr.filter(Str.isNonEmpty));

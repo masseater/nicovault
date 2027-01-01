@@ -1,6 +1,7 @@
 import { Array as Arr, Effect, Option, Record, Schema, Stream, String as Str, pipe } from "effect";
 
 import type { AreaFailed } from "./area-failed.ts";
+import { areaValuesOf } from "./area-values.ts";
 import { ExtensionArea } from "./extension-area.ts";
 import { PREFIX } from "./mylist-changes.ts";
 
@@ -23,13 +24,7 @@ export const isFollowingMylist = ExtensionArea.pipe(
 
 export const mylistFollowingOf = (
   area: ExtensionArea["Service"],
-): Stream.Stream<boolean, AreaFailed> =>
-  pipe(
-    area.changes(KEY),
-    Stream.merge(Stream.make(KEY)),
-    Stream.mapEffect((key) => area.read(key), { concurrency: 1 }),
-    Stream.map(isOn),
-  );
+): Stream.Stream<boolean, AreaFailed> => pipe(areaValuesOf(area, KEY), Stream.map(isOn));
 
 export const followMylist = Effect.fn(function* followMylist(follows: boolean) {
   const area = yield* ExtensionArea;

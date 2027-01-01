@@ -1,12 +1,12 @@
-import { EXCLUDED, MATCHED, PENDING, ViewBucket, ViewDefinition } from "@nicovault/schema";
+import { EXCLUDED, MATCHED, PENDING, VideoId, ViewBucket, ViewDefinition } from "@nicovault/schema";
 import type { BundledDecisionTask } from "@nicovault/schema";
 import { Array as Arr, Function as Fn, Option, Order, Record, Schema, pipe } from "effect";
 
 import { EMPTY, completed } from "#/vault/conditions/index.ts";
 import type { ViewEntry, Evaluated, Snapshot, View } from "#/vault/data/index.ts";
-import { ALL_VIDEOS_ID, evaluated } from "#/vault/data/index.ts";
+import { ALL_VIDEOS_ID, evaluated, searched } from "#/vault/data/index.ts";
 
-import { Adding, DialogName, DraftView, Question } from "./page-message.ts";
+import { Adding, DialogName, DraftView, Notice } from "./page-message.ts";
 
 /** @hime5 extension.page-model.all-videos */
 export const ALL_VIDEOS: View = {
@@ -19,6 +19,9 @@ export const ALL_VIDEOS: View = {
   updatedAt: 0,
 };
 
+/** @hime5 extension.page-model.home */
+export const HOME = "home";
+
 /** @hime5 extension.page-model.judgment-check */
 const JudgmentCheck = Schema.Struct({ videoId: Schema.String, predicateHash: Schema.String });
 
@@ -28,12 +31,18 @@ export const PageModel = Schema.Struct({
   drafts: Schema.Record(Schema.String, DraftView),
   tab: ViewBucket,
   showsPending: Schema.Boolean,
+  showsRules: Schema.Boolean,
+  searchesHere: Schema.Boolean,
+  rerolled: Schema.Int,
   dialog: Schema.OptionFromNullOr(DialogName),
-  question: Schema.OptionFromNullOr(Question),
+  search: Schema.String,
+  selected: Schema.Array(VideoId),
+  anchor: Schema.String,
+  dropping: Schema.String,
   adding: Schema.OptionFromNullOr(Adding),
   checks: JudgmentCheck.pipe(Schema.Array, Schema.OptionFromNullOr),
   problem: Schema.String,
-  notice: Schema.String,
+  notice: Schema.OptionFromNullOr(Notice),
   width: Schema.Finite,
 });
 
@@ -42,16 +51,22 @@ const FIRST_WIDTH = 960;
 
 /** @hime5 extension.page-model.first-model */
 export const FIRST_MODEL: typeof PageModel.Type = {
-  viewId: ALL_VIDEOS.viewId,
+  viewId: HOME,
   drafts: {},
   tab: MATCHED,
   showsPending: false,
+  showsRules: false,
+  searchesHere: false,
+  rerolled: 0,
   dialog: Option.none(),
-  question: Option.none(),
+  search: "",
+  selected: [],
+  anchor: "",
+  dropping: "",
   adding: Option.none(),
   checks: Option.none(),
   problem: "",
-  notice: "",
+  notice: Option.none(),
   width: FIRST_WIDTH,
 };
 
@@ -129,17 +144,26 @@ export const viewOf = (
     Option.getOrElse(() => ALL_VIDEOS),
   );
 
+const shownView = (model: typeof PageModel.Type, snapshot: Snapshot): View => {
+  if (model.search !== "" && !model.searchesHere) {
+    return ALL_VIDEOS;
+  }
+  return viewOf(model, snapshot);
+};
+
 /** @hime5 extension.page-model.showing */
 export type Showing = Readonly<{
   model: typeof PageModel.Type;
   snapshot: Snapshot;
   view: View;
   result: Evaluated;
+  whole: Evaluated;
 }>;
 
 export const showing = (model: typeof PageModel.Type, snapshot: Snapshot): Showing => {
-  const view = viewOf(model, snapshot);
-  return { model, snapshot, view, result: evaluated(snapshot, evaluable(view)) };
+  const view = shownView(model, snapshot);
+  const whole = evaluated(snapshot, evaluable(view));
+  return { model, snapshot, view, whole, result: searched(snapshot, whole, model.search) };
 };
 
 export const handExcluded = ({ result, snapshot, view }: Showing): readonly ViewEntry[] => {
@@ -170,6 +194,57 @@ const NEXT_ORDER = 1;
 
 export const blankView = ({ views }: Snapshot): View => ({
   ...ALL_VIDEOS,
-  name: "新しいビュー",
+  name: "新しいリスト",
   order: views.length + NEXT_ORDER,
 });
+
+/** @hime5 extension.page-model.past-end */
+const PAST_END = 1;
+
+const placeOf = (entries: readonly ViewEntry[], videoId: string): Option.Option<number> =>
+  pipe(
+    entries,
+    Arr.findFirstIndex(({ video }) => video.videoId === videoId),
+  );
+
+const between = (
+  entries: readonly ViewEntry[],
+  anchor: string,
+  videoId: string,
+): readonly string[] =>
+  pipe(
+    Option.all([placeOf(entries, anchor), placeOf(entries, videoId)]),
+    Option.map(([from, to]) =>
+      pipe(
+        entries,
+        Arr.take(Math.max(from, to) + PAST_END),
+        Arr.drop(Math.min(from, to)),
+        Arr.map(({ video }) => video.videoId),
+      ),
+    ),
+    Option.getOrElse(() => [videoId]),
+  );
+
+export const toggledIn = (
+  showed: Showing,
+  { isRange, videoId }: Readonly<{ videoId: string; isRange: boolean }>,
+): readonly string[] => {
+  const { anchor, selected } = showed.model;
+  if (isRange && anchor !== "") {
+    const range = between(entriesIn(showed), anchor, videoId);
+    return pipe(selected, Arr.union(range));
+  }
+  if (selected.includes(videoId)) {
+    return pipe(selected, Arr.difference([videoId]));
+  }
+  return [...selected, videoId];
+};
+
+export const allIn = (showed: Showing): readonly string[] =>
+  pipe(
+    entriesIn(showed),
+    Arr.map(({ video }) => video.videoId),
+  );
+
+/** @hime5 extension.page-model.dragged */
+export const DRAGGED = "application/x-nicovault-videos";

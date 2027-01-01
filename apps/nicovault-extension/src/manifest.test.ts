@@ -12,6 +12,6 @@ describe("MANIFEST", () => {
       "https://api.cloudflare.com/*",
       "https://api.typesafe.ai/*",
     ]);
-    expect(MANIFEST.permissions).toStrictEqual(["storage", "unlimitedStorage"]);
+    expect(MANIFEST.permissions).toStrictEqual(["storage", "unlimitedStorage", "alarms"]);
   });
 });

@@ -5,30 +5,34 @@ import { Array as Arr, pipe } from "effect";
 import { Mount } from "effect/ui";
 import { HtmlMount } from "effect/ui/html";
 
-import { isManual } from "#/vault/data/index.ts";
 import type { ViewEntry } from "#/vault/data/index.ts";
-import { TextButton, pressed } from "#/vault/parts/index.ts";
+import { pressed } from "#/vault/parts/index.ts";
 import type { Content, PageHtml, Showing } from "#/vault/state/index.ts";
-import {
-  ALL_VIDEOS,
-  PageMessage,
-  entriesIn,
-  evaluable,
-  handExcluded,
-} from "#/vault/state/index.ts";
+import { PageMessage, entriesIn, handExcluded } from "#/vault/state/index.ts";
 
+import { Empty } from "./empty.ts";
 import { Tile } from "./tile.ts";
 
 type Box = ReturnType<PageHtml["div"]["attr"]>;
 
 /** @hime5 extension.video-grid.tile */
-const TILE = { narrowest: 208, gap: 16, rowGap: 32, text: 154, ratio: 0.5625 } as const;
+const TILE = {
+  narrowest: 200,
+  gap: 16,
+  rowGap: 20,
+  text: 66,
+  answers: 24,
+  ratio: 0.5625,
+} as const;
 
 /** @hime5 extension.video-grid.fewest-columns */
 const FEWEST_COLUMNS = 1;
 
 /** @hime5 extension.video-grid.none */
 const NONE = 0;
+
+/** @hime5 extension.video-grid.only-tab */
+const ONLY_TAB = 1;
 
 /** @hime5 extension.video-grid.overscan */
 const OVERSCAN = 2;
@@ -40,9 +44,9 @@ type Bucket = Exclude<typeof ViewBucket.Type, "rejected">;
 
 /** @hime5 extension.video-grid.tab-names */
 const TAB_NAMES = {
-  [MATCHED]: "動画",
-  [GRAY_ZONE]: "要確認",
-  [PENDING]: "未判定",
+  [MATCHED]: "入っている",
+  [GRAY_ZONE]: "迷っている",
+  [PENDING]: "まだ見ていない",
   [EXCLUDED]: "外した",
 } as const;
 
@@ -76,7 +80,7 @@ const Tabs = (html: PageHtml, showed: Showing): Box => {
         .children(TAB_NAMES[value], number);
     }),
   );
-  return html.div.class("tabs").attrs({ role: "group", "aria-label": "判定の区分" }).children(tabs);
+  return html.div.class("tabs").attrs({ role: "group", "aria-label": "動画の区分" }).children(tabs);
 };
 
 const PendingSwitch = (html: PageHtml, { model }: Showing): Content =>
@@ -87,52 +91,26 @@ const PendingSwitch = (html: PageHtml, { model }: Showing): Content =>
         .attrs({ type: "checkbox", role: "switch" })
         .checked(model.showsPending)
         .on("change", PageMessage.ToggledPending()),
-      "未判定の動画も一覧に出す",
+      "まだ見ていない動画も並べる",
     );
-
-const Empty = (html: PageHtml, { snapshot, view }: Showing): Box => {
-  if (Arr.isReadonlyArrayNonEmpty(snapshot.videos) && isManual(evaluable(view))) {
-    return html.div.class("empty").children(
-      html.p("このビューに動画はまだありません"),
-      TextButton({
-        html,
-        label: "すべての動画から選ぶ",
-        tone: "strong",
-        onPress: PageMessage.ChoseView({ viewId: ALL_VIDEOS.viewId }),
-      }),
-    );
-  }
-  if (Arr.isReadonlyArrayNonEmpty(snapshot.videos)) {
-    return html.div.class("empty").children(html.p("当てはまる動画はありません"));
-  }
-  return html.div.class("empty").children(
-    html.p("保存した動画はまだありません"),
-    TextButton({
-      html,
-      label: "マイリストを取り込む",
-      tone: "strong",
-      onPress: PageMessage.OpenedDialog({ dialog: "import" }),
-    }),
-    html.a
-      .class("link")
-      .attrs({ href: "https://www.nicovideo.jp/", target: "_blank", rel: "noreferrer" })
-      .children("ニコニコ動画を開く"),
-  );
-};
 
 /** @hime5 extension.video-grid.grid-shape */
 type GridShape = Readonly<{ columns: number; rowSize: number }>;
 
-const shapeFor = (width: number): GridShape => {
+const shapeFor = (width: number, text: number): GridShape => {
   const step = TILE.narrowest + TILE.gap;
   const columns = Math.max(FEWEST_COLUMNS, Math.floor((width + TILE.gap) / step));
   const tile = (width + TILE.gap) / columns - TILE.gap;
-  return { columns, rowSize: Math.round(tile * TILE.ratio) + TILE.text + TILE.rowGap };
+  return { columns, rowSize: Math.round(tile * TILE.ratio) + text + TILE.rowGap };
 };
+
+export const columnsFor = (width: number): number => shapeFor(width, TILE.text).columns;
 
 const Rows = (html: PageHtml, showed: Showing, entries: readonly ViewEntry[]): Content => {
   const { model, result } = showed;
-  const { columns, rowSize } = shapeFor(model.width);
+  const answers = Number(asksModel(showed) && model.showsRules) * TILE.answers;
+  const { columns, rowSize } = shapeFor(model.width, TILE.text + answers);
+  const selected = new Set(model.selected);
   const gridTemplateColumns = `repeat(${String(columns)}, minmax(0, 1fr))`;
   const firstPending = result[MATCHED].length;
   const tilesIn = (row: number): readonly Content[] =>
@@ -144,7 +122,8 @@ const Rows = (html: PageHtml, showed: Showing, entries: readonly ViewEntry[]): C
         const isPending =
           model.tab === PENDING ||
           (model.tab === MATCHED && row * columns + column >= firstPending);
-        return Tile(html, { showed, entry, isPending });
+        const isSelected = selected.has(entry.video.videoId);
+        return Tile(html, { showed, entry, isPending, isSelected, playsOn: true });
       }),
     );
   return VirtualList(html, {
@@ -153,7 +132,7 @@ const Rows = (html: PageHtml, showed: Showing, entries: readonly ViewEntry[]): C
       itemSize: rowSize,
       overscan: OVERSCAN,
       initialCount: FIRST_ROWS,
-      dataset: `${showed.view.viewId} ${model.tab}`,
+      dataset: `${showed.view.viewId} ${showed.view.sortKey} ${model.tab} ${model.search}`,
     },
     view: (list) => {
       const rows = pipe(
@@ -169,6 +148,14 @@ const Rows = (html: PageHtml, showed: Showing, entries: readonly ViewEntry[]): C
   });
 };
 
+const hasTabs = (showed: Showing): boolean =>
+  showed.model.showsRules && (tabsOf(showed).length > ONLY_TAB || asksModel(showed));
+
+const GridBar = (html: PageHtml, showed: Showing): Content =>
+  html.div
+    .class("grid-bar")
+    .children(Tabs(html, showed), asksModel(showed) && PendingSwitch(html, showed));
+
 /** @stability experimental */
 export const VideoGrid = (
   html: PageHtml,
@@ -176,13 +163,12 @@ export const VideoGrid = (
 ): ReturnType<PageHtml["section"]["attr"]> => {
   const entries = entriesIn(showed);
   const measured = HtmlMount.Size().pipe(Mount.map(({ width }) => PageMessage.Measured({ width })));
+  const isSelecting = Arr.isReadonlyArrayNonEmpty(showed.model.selected);
   return html.section
-    .class("grid-pane")
+    .class("grid-pane", isSelecting && "grid-selecting")
     .attr("aria-label", showed.view.name)
     .children(
-      html.div
-        .class("grid-bar")
-        .children(Tabs(html, showed), asksModel(showed) && PendingSwitch(html, showed)),
+      hasTabs(showed) && GridBar(html, showed),
       html.div.class("grid-measure").onMount(measured),
       Arr.match(entries, {
         onEmpty: () => Empty(html, showed),

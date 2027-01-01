@@ -3,24 +3,34 @@ export { ExtensionArea, extensionAreaLayer } from "./extension-area.ts";
 export { noteMylistChange, settleMylistChange, waitingMylistChanges } from "./mylist-changes.ts";
 export { followMylist, isFollowingMylist, mylistFollowingOf } from "./mylist-following.ts";
 export { savedIdsOf } from "./saved-ids.ts";
+export { playsOf, notePlay } from "./plays.ts";
+export {
+  addView,
+  fillView,
+  placeVideos,
+  purgeVideos,
+  removeView,
+  undoEdit,
+} from "./vault-edits.ts";
+export { areaValuesOf } from "./area-values.ts";
 export { VaultDb, vaultDbLayer } from "./vault-db.ts";
 export {
   exportBackup,
   removeOverride,
   removePredicate,
-  removeView,
   saveOverride,
   savePredicate,
   saveVerdicts,
   saveViews,
   snapshotsOf,
+  titleOf,
+  videosLackingDetails,
   viewChoicesFor,
 } from "./vault-store.ts";
 export {
   markGone,
   projectSavedIds,
   refreshVideos,
-  purgeVideo,
   removeVideo,
   restoreBackup,
   upsertVideos,

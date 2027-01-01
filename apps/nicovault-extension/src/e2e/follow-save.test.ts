@@ -124,10 +124,10 @@ layer(shippedExtension, FRESH)("a save that no mylist follows", (it) => {
 
 layer(shippedExtension, FRESH)("the panel after a save", (it) => {
   it.effect(
-    "offers the views and puts the video in the one that is pressed",
+    "offers the lists and puts the video in the one that is pressed",
     Effect.fn(function* offered() {
       const vault = yield* openVault();
-      yield* steps([press(vault, "ビューを作る"), settle]);
+      yield* steps([press(vault, "新しいリスト"), settle]);
       const page = yield* openNiconico("/watch/sm9");
       yield* saved(page);
       const chip = page.getByRole("button", { name: VIEW_NAME });
@@ -141,6 +141,30 @@ layer(shippedExtension, FRESH)("the panel after a save", (it) => {
       const matched = yield* matchedCount(vault, "1");
 
       expect(matched).toBe("1");
+    }),
+  );
+});
+
+layer(shippedExtension, FRESH)("the field after a save", (it) => {
+  it.effect(
+    "makes a list with the video in it and leaves with the save",
+    Effect.fn(function* made() {
+      const page = yield* openNiconico("/watch/sm9");
+      const field = page.getByRole("textbox", { name: "リストを探す、新しく作る" });
+      yield* steps([
+        saved(page),
+        act(() => field.fill("懐かしい")),
+        act(() => field.press("Enter")),
+        act(() => page.locator('.nicovault-view[aria-pressed="true"]').waitFor()),
+      ]);
+      const vault = yield* openVault();
+      yield* steps([choose(vault, "懐かしい"), shown(vault, "動画 sm9")]);
+      yield* steps([
+        act(() => page.bringToFront()),
+        act(() => page.locator(WATCH_BUTTON).click()),
+        pressed(page, WATCH_BUTTON, false),
+        act(() => field.waitFor({ state: "detached" })),
+      ]);
     }),
   );
 });

@@ -5,7 +5,7 @@ import { expect } from "vite-plus/test";
 
 import { Extension, act, openVault, shippedExtension } from "./extension.fixture.ts";
 import { openNiconico, vaultTabs } from "./niconico.fixture.ts";
-import { matchedCount, press, settle, steps } from "./vault-page.fixture.ts";
+import { choose, matchedCount, press, shown, steps } from "./vault-page.fixture.ts";
 
 /** @hime5 extension.e2e.mylist-import.fresh */
 const FRESH = { buildPerTest: true, excludeTestServices: true } as const;
@@ -30,10 +30,9 @@ const openedByEntry = Effect.fn(function* openedByEntry(page: Page) {
 const imported = Effect.fn(function* imported(vault: Page, button: string, wanted: string) {
   const dialog = vault.locator("dialog[open]");
   yield* press(dialog, button);
-  yield* act(() => dialog.getByText("完了").waitFor());
-  const troubles = yield* act(() => dialog.locator(".troubles li").allTextContents());
-  const close = dialog.getByRole("button", { name: "閉じる", exact: true }).last();
-  yield* steps([act(() => close.click()), settle]);
+  yield* shown(vault, "取り込み完了");
+  const troubles = yield* act(() => vault.locator(".import-troubles li").allTextContents());
+  yield* choose(vault, "すべての動画");
   const matched = yield* matchedCount(vault, wanted);
   return { matched, troubles };
 });

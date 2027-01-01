@@ -4,21 +4,21 @@ import { Clock, Effect, Option, Schema, pipe } from "effect";
 import { callChrome } from "#/chrome/index.ts";
 import { VideoGone, fetchLikedAt, fetchVideo, followSave } from "#/niconico/index.ts";
 
-import { markPicked, showTrouble, showViews } from "./view-picker.ts";
+import { hideViews, markPicked, showTrouble, showViews } from "./view-picker.ts";
 import type { Picked } from "./view-picker.ts";
 
 /** @hime5 extension.change-video.just-liked */
 const JUST_LIKED = 120_000;
 
-const sent = Effect.fn(function* sent(request: typeof ContentRequest.Type) {
+export const sent = Effect.fn(function* sent(request: typeof ContentRequest.Type) {
   const message = yield* Schema.encodeEffect(ContentRequest)(request);
   const answer = yield* callChrome((): Promise<unknown> => chrome.runtime.sendMessage(message));
   return yield* Schema.decodeUnknownEffect(ContentResponse)(answer);
 });
 
-const save = Effect.fn(function* save(videoId: string) {
+const save = Effect.fn(function* save(videoId: string, isLiked: boolean) {
   const video = yield* fetchVideo(videoId);
-  return yield* sent({ _tag: "UpsertCapturedVideo", video });
+  return yield* sent({ _tag: "UpsertCapturedVideo", video, isLiked });
 });
 
 /** @hime5 extension.change-video.unsaved */
@@ -37,7 +37,7 @@ const changed = (videoId: string, wasSaved: boolean): ReturnType<typeof save> =>
   if (wasSaved) {
     return sent({ _tag: "RemoveSavedVideo", videoId });
   }
-  return save(videoId);
+  return save(videoId, false);
 };
 
 /** @stability experimental */
@@ -64,6 +64,7 @@ const offerViews = Effect.fn(function* offerViews(videoId: string) {
 
 /** @stability experimental */
 export const followChange = Effect.fn(function* followChange(videoId: string, isSaved: boolean) {
+  hideViews();
   if (isSaved) {
     yield* offerViews(videoId);
   }
@@ -81,6 +82,13 @@ export const putInView = Effect.fn(function* putInView(picked: Picked) {
   }
 });
 
+export const createView = Effect.fn(function* createView(videoId: string, name: string) {
+  const answer = yield* sent({ _tag: "CreateView", name, videoId });
+  if (ContentResponse.guards.Views(answer)) {
+    showViews(videoId, answer.views);
+  }
+});
+
 /** @stability experimental */
 export const saveLiked = Effect.fn(function* saveLiked(videoId: string) {
   const likedAt = yield* fetchLikedAt(videoId);
@@ -90,7 +98,7 @@ export const saveLiked = Effect.fn(function* saveLiked(videoId: string) {
     Option.exists((at) => now - at < JUST_LIKED),
   );
   if (isNew) {
-    yield* save(videoId);
+    yield* save(videoId, true);
   }
 });
 

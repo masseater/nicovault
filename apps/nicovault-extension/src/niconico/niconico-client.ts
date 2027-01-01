@@ -83,6 +83,13 @@ export const isPassing = (error: unknown): boolean =>
     }),
   );
 
+export const isHeld = (error: unknown): boolean =>
+  isPassing(error) &&
+  pipe(
+    statusOf(error),
+    Option.match({ onNone: () => true, onSome: (status) => status < SERVER_FAILED }),
+  );
+
 export const patiently = <Value, Failure, Needs>(
   ask: Effect.Effect<Value, Failure, Needs>,
 ): Effect.Effect<Value, Failure, Needs> =>

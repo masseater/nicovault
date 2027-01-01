@@ -23,13 +23,28 @@ export const isManual = ({ deterministic, semantic, viewId }: View): boolean =>
   (Predicate.isTagged(deterministic, "All") || Predicate.isTagged(deterministic, "Any")) &&
   Arr.isReadonlyArrayEmpty(deterministic.items);
 
-export const isPutIn = ({ overrides }: Snapshot, viewId: string, videoId: string): boolean =>
-  pipe(
-    overrides,
-    Arr.some(
-      (known) => known.viewId === viewId && known.videoId === videoId && known.decision === "pin",
+const handPlaced = Fn.memoize(
+  (overrides: Snapshot["overrides"]): ReadonlySet<string> =>
+    new Set(
+      pipe(
+        overrides,
+        Arr.filter(({ decision }) => decision === "pin"),
+        Arr.map(({ videoId, viewId }) => `${viewId} ${videoId}`),
+      ),
     ),
+);
+
+export const putInCount = (
+  { overrides }: Snapshot,
+  viewId: string,
+  videoIds: readonly string[],
+): number => {
+  const placed = handPlaced(overrides);
+  return pipe(
+    videoIds,
+    Arr.countBy((videoId) => placed.has(`${viewId} ${videoId}`)),
   );
+};
 
 const decidedIn = ({ overrides }: Snapshot, { viewId }: View): ReadonlySet<string> =>
   new Set(

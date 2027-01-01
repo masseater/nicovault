@@ -36,7 +36,7 @@ const RunningBar = (
     props: { value: completed, max: total, valueText: shown },
     view: (progress) => {
       const indicator = progress.indicator(html.div.class("progress-indicator"));
-      const label = progress.label(html.span.class("gate-text")).children("判定中");
+      const label = progress.label(html.span.class("gate-text")).children("AI が確認中");
       const track = progress.track(html.div.class("progress-track")).children(indicator);
       const value = progress.value(html.span.class("progress-value")).children(shown);
       return progress.root(html.div.class("progress")).children(label, track, value);
@@ -53,40 +53,46 @@ const estimateText = ({
 }: ReturnType<typeof planned>): string => {
   const requests = tasks.length.toLocaleString();
   const tokens = TOKENS.format(estimatedInputTokens);
-  return `（${requests} リクエスト / 推定 約 ${tokens} トークン / 概算 ${COST.format(estimatedCostUsd)}）`;
+  return `概算 ${COST.format(estimatedCostUsd)}・${requests} リクエスト・約 ${tokens} トークン`;
+};
+
+const GateText = (html: PageHtml, count: string, plan: ReturnType<typeof planned>): Content => {
+  const waiting = html.strong(`AI がまだ見ていない動画 ${count} 本`);
+  const cost = html.span.class("gate-note").children(estimateText(plan));
+  return html.p.class("gate-text").children(waiting, cost);
 };
 
 /** @stability experimental */
 export const GateBar = (html: PageHtml, showed: Showing): readonly Content[] => {
-  const { model, result, snapshot, view } = showed;
+  const { model, view, whole } = showed;
   if (Option.isSome(model.checks)) {
     return [RunningBar(html, showed, model.checks.value)];
   }
-  if (Arr.isReadonlyArrayEmpty(result.pending)) {
+  if (Arr.isReadonlyArrayEmpty(whole.pending)) {
     return [];
   }
-  const plan = planned(snapshot, evaluable(view));
+  const plan = planned(showed.snapshot, evaluable(view));
   const approve = (mode: typeof ApprovalMode.Type): typeof PageMessage.Type =>
     PageMessage.ApprovedJudgment({
       viewId: view.viewId,
       mode,
       tasks: approvedTasks(plan.tasks, mode),
     });
-  const count = result.pending.length.toLocaleString();
+  const count = whole.pending.length.toLocaleString();
   return [
     html.section
       .class("gate")
-      .attr("aria-label", "未判定の動画")
+      .attr("aria-label", "AI の確認")
       .children(
-        html.p.class("gate-text").children(html.strong(`未判定 ${count} 件`), estimateText(plan)),
+        GateText(html, count, plan),
         TextButton({
           html,
-          label: "サンプル 5 件をテスト判定",
+          label: "5 本で試す",
           onPress: approve(SAMPLE_FIVE),
         }),
         TextButton({
           html,
-          label: `未判定 ${count} 件を許可して判定実行`,
+          label: `${count} 本を AI に確認してもらう`,
           tone: "strong",
           onPress: approve(ALL_PENDING),
         }),

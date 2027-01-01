@@ -20,8 +20,9 @@ import {
   isFollowingMylist,
   markGone,
   noteMylistChange,
+  placeVideos,
   projectSavedIds,
-  purgeVideo,
+  purgeVideos,
   readAiConfig,
   refreshVideos,
   settleMylistChange,
@@ -37,6 +38,7 @@ import {
   saveViews,
   savedIdsOf,
   snapshotsOf,
+  undoEdit,
   upsertVideos,
   writeAiConfig,
 } from "./index.ts";
@@ -92,7 +94,7 @@ layer(freshVault, { buildPerTest: true })("a vault in daily use", (it) => {
   it.effect("keeps a video that is gone with its tags and its place in a view", () =>
     Effect.gen(function* gone() {
       yield* filled;
-      yield* markGone("sm9");
+      yield* markGone(["sm9"]);
       const { overrides, videos } = yield* firstSnapshot;
       const [video] = videos;
 
@@ -182,7 +184,7 @@ layer(freshVault, { buildPerTest: true })("vault rows", (it) => {
       yield* filled;
       yield* removeVideo("sm9");
       const removed = yield* counts;
-      yield* purgeVideo("sm9");
+      yield* purgeVideos(["sm9"]);
       const purged = yield* counts;
 
       expect(removed).toMatchObject({ videos: 1, verdicts: 1, overrides: 1 });
@@ -208,13 +210,46 @@ layer(freshVault, { buildPerTest: true })("vault rows", (it) => {
   );
 });
 
+layer(freshVault, { buildPerTest: true })("an edit", (it) => {
+  it.effect("is taken back with every row it touched", () =>
+    Effect.gen(function* takenBack() {
+      yield* filled;
+      const before = yield* firstSnapshot;
+      const undos = [yield* removeView("view"), yield* purgeVideos(["sm9", "so10"])];
+      const none = yield* counts;
+      const backs = yield* Effect.forEach(Arr.reverse(undos), undoEdit, { concurrency: 1 });
+      const after = yield* firstSnapshot;
+
+      expect(none).toMatchObject({ videos: 0, views: 0, verdicts: 0, overrides: 0 });
+      expect(backs).toStrictEqual([["sm9", "so10"], []]);
+      expect(after).toStrictEqual(before);
+    }),
+  );
+
+  it.effect("puts a hand-made choice back to what it was", () =>
+    Effect.gen(function* placedBack() {
+      yield* filled;
+      const { overrides } = yield* firstSnapshot;
+      const undo = yield* placeVideos({
+        viewId: "view",
+        videoIds: ["sm9", "so10"],
+        decision: "exclude",
+      });
+      yield* undoEdit(undo);
+      const after = yield* firstSnapshot;
+
+      expect(after.overrides).toStrictEqual(overrides);
+    }),
+  );
+});
+
 layer(freshVault, { buildPerTest: true })("backup", (it) => {
   it.effect("restores to the same rows", () =>
     Effect.gen(function* restored() {
       yield* filled;
       const before = yield* firstSnapshot;
       const text = yield* exportBackup();
-      yield* Effect.forEach(["sm9", "so10"], purgeVideo, { concurrency: "unbounded" });
+      yield* purgeVideos(["sm9", "so10"]);
       yield* removeView("view");
       yield* removePredicate(hashOf("a"));
       yield* restoreBackup(text);
@@ -228,7 +263,7 @@ layer(freshVault, { buildPerTest: true })("backup", (it) => {
     Effect.gen(function* newer() {
       yield* upsertVideos([sampleVideo({ savedAt: 1, updatedAt: 1, title: "old" })]);
       const text = yield* exportBackup();
-      yield* purgeVideo("sm9");
+      yield* purgeVideos(["sm9"]);
       yield* upsertVideos([sampleVideo({ savedAt: 7, updatedAt: 7, title: "new" })]);
       yield* restoreBackup(text);
       const { videos } = yield* firstSnapshot;
@@ -299,7 +334,7 @@ const performed = Effect.fn(function* performed({ act, videoId }: typeof Operati
     yield* removeVideo(videoId);
   }
   if (act === "purge") {
-    yield* purgeVideo(videoId);
+    yield* purgeVideos([videoId]);
   }
   if (act === "project") {
     yield* projectSavedIds();

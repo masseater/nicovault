@@ -2,11 +2,11 @@
 export const MANIFEST = {
   manifest_version: 3,
   name: "NicoVault",
-  version: "0.3.1",
+  version: "0.4.0",
   description:
     "ニコニコ動画のマイリストボタンを1クリックの保存に置き換え、保存した動画を手動のリストと自動の条件、明示許可時のみ動くJev/Clef判定で整理する拡張機能",
   icons: { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
-  permissions: ["storage", "unlimitedStorage"],
+  permissions: ["storage", "unlimitedStorage", "alarms"],
   host_permissions: ["https://www.nicovideo.jp/*", "https://nvapi.nicovideo.jp/*"],
   optional_host_permissions: ["https://api.cloudflare.com/*", "https://api.typesafe.ai/*"],
   action: {

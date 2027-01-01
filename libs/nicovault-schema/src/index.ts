@@ -1,8 +1,9 @@
 export { VaultBackup } from "./backup-schema.ts";
-export { ContentRequest, ContentResponse, ViewChoice } from "./content-rpc.ts";
+export { ContentRequest, ContentResponse, PlayingPlace, ViewChoice } from "./content-rpc.ts";
 export {
   DateVideoField,
   DeterministicExpr,
+  LONGEST_NAME,
   NumericVideoField,
   SearchableTextField,
   SemanticBinding,
