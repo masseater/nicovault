@@ -106,7 +106,8 @@ const browser = Effect.acquireRelease(
       ignoreDefaultArgs: ["--disable-extensions"],
       args: [
         "--enable-unsafe-extension-debugging",
-        "--host-resolver-rules=MAP *.nicovideo.jp ~NOTFOUND",
+        "--no-proxy-server",
+        "--host-resolver-rules=MAP * ~NOTFOUND",
       ],
     }),
   ),
@@ -145,7 +146,6 @@ const launched = Effect.fn(function* launched(path: string) {
   const context = yield* browser;
   context.setDefaultTimeout(PATIENCE_MS);
   yield* errorsIn(context);
-  const id = yield* loadedFrom(context, path);
   const asked = yield* Ref.make<readonly string[]>([]);
   const answerable = yield* Ref.make(Number.POSITIVE_INFINITY);
   const services = yield* Effect.context();
@@ -156,6 +156,7 @@ const launched = Effect.fn(function* launched(path: string) {
       (route) => run(answer(route, { asked, answerable })),
     ),
   );
+  const id = yield* loadedFrom(context, path);
   return { context, id, asked, answerable };
 });
 
