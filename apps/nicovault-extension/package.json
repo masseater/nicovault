@@ -8,8 +8,8 @@
     "#/*": "./src/*"
   },
   "dependencies": {
-    "@nicovault/core": "workspace:*",
     "@nicovault/schema": "workspace:*",
+    "@nicovault/sorting": "workspace:*",
     "@nicovault/storage": "workspace:*",
     "@r_masseater/dorvelin": "catalog:",
     "effect": "catalog:stack"

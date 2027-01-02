@@ -303,12 +303,12 @@ importers:
 
   apps/nicovault-extension:
     dependencies:
-      '@nicovault/core':
-        specifier: workspace:*
-        version: link:../../libs/nicovault-core
       '@nicovault/schema':
         specifier: workspace:*
         version: link:../../libs/nicovault-schema
+      '@nicovault/sorting':
+        specifier: workspace:*
+        version: link:../../libs/nicovault-sorting
       '@nicovault/storage':
         specifier: workspace:*
         version: link:../../libs/nicovault-storage
@@ -353,7 +353,20 @@ importers:
         specifier: catalog:stack
         version: 1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.1)(typescript@7.1.2)(yaml@2.9.1)
 
-  libs/nicovault-core:
+  libs/nicovault-schema:
+    dependencies:
+      effect:
+        specifier: catalog:stack
+        version: 4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)
+    devDependencies:
+      typescript:
+        specifier: catalog:stack
+        version: 7.1.2
+      vite-plus:
+        specifier: catalog:stack
+        version: 1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.1)(typescript@7.1.2)(yaml@2.9.1)
+
+  libs/nicovault-sorting:
     dependencies:
       '@nicovault/schema':
         specifier: workspace:*
@@ -378,27 +391,14 @@ importers:
         specifier: catalog:stack
         version: 1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.1)(typescript@7.1.2)(yaml@2.9.1)
 
-  libs/nicovault-schema:
-    dependencies:
-      effect:
-        specifier: catalog:stack
-        version: 4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)
-    devDependencies:
-      typescript:
-        specifier: catalog:stack
-        version: 7.1.2
-      vite-plus:
-        specifier: catalog:stack
-        version: 1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.1)(typescript@7.1.2)(yaml@2.9.1)
-
   libs/nicovault-storage:
     dependencies:
-      '@nicovault/core':
-        specifier: workspace:*
-        version: link:../nicovault-core
       '@nicovault/schema':
         specifier: workspace:*
         version: link:../nicovault-schema
+      '@nicovault/sorting':
+        specifier: workspace:*
+        version: link:../nicovault-sorting
       effect:
         specifier: catalog:stack
         version: 4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)

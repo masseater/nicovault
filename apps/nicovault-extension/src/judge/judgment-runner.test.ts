@@ -1,8 +1,8 @@
 import { layer } from "@effect/vitest";
-import { mintApprovalTicket } from "@nicovault/core";
-import { hashOf } from "@nicovault/core/samples";
 import { ALL_PENDING } from "@nicovault/schema";
 import type { BundledDecisionTask } from "@nicovault/schema";
+import { mintApprovalTicket } from "@nicovault/sorting";
+import { hashOf } from "@nicovault/sorting/samples";
 import { watchSnapshots } from "@nicovault/storage";
 import { writeAiConfig } from "@nicovault/storage/ai-config";
 import { Option, Array as Arr, Deferred, Effect, Fiber, Redacted, Ref, Stream, pipe } from "effect";

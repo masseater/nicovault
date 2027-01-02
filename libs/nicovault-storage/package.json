@@ -16,8 +16,8 @@
     "./samples": "./src/samples/index.ts"
   },
   "dependencies": {
-    "@nicovault/core": "workspace:*",
     "@nicovault/schema": "workspace:*",
+    "@nicovault/sorting": "workspace:*",
     "effect": "catalog:stack"
   },
   "devDependencies": {

@@ -1,5 +1,5 @@
-import { mintApprovalTicket } from "@nicovault/core";
 import { ApprovalMode, BundledDecisionTask } from "@nicovault/schema";
+import { mintApprovalTicket } from "@nicovault/sorting";
 import type { VaultDb } from "@nicovault/storage";
 import type { ExtensionArea } from "@nicovault/storage/extension-area";
 import { Clock, Effect, Schema } from "effect";

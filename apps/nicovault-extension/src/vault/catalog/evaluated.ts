@@ -1,4 +1,4 @@
-import { evaluateView, indexVerdicts, searchableVideo, verdictOf } from "@nicovault/core";
+import { evaluateView, indexVerdicts, searchableVideo, verdictOf } from "@nicovault/sorting";
 import { Array as Arr, Function as Fn, Option, pipe } from "effect";
 
 import { isManual } from "./views.ts";

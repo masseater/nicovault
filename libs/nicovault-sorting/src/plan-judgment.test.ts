@@ -14,28 +14,28 @@ import { searchableVideo } from "./evaluate-expr.ts";
 import { evaluateView, indexVerdicts } from "./evaluate-view.ts";
 import { mintApprovalTicket, planJudgment } from "./plan-judgment.ts";
 
-/** @hime5 core.plan-judgment-test.clef-flash-context */
+/** @hime5 sorting.plan-judgment-test.clef-flash-context */
 const CLEF_FLASH_CONTEXT = 24_576;
 
-/** @hime5 core.plan-judgment-test.question-length */
+/** @hime5 sorting.plan-judgment-test.question-length */
 const QUESTION_LENGTH = 1000;
 
-/** @hime5 core.plan-judgment-test.longest-question */
+/** @hime5 sorting.plan-judgment-test.longest-question */
 const LONGEST_QUESTION = pipe("あ", Str.repeat(QUESTION_LENGTH));
 
-/** @hime5 core.plan-judgment-test.more-than-one-request */
+/** @hime5 sorting.plan-judgment-test.more-than-one-request */
 const MORE_THAN_ONE_REQUEST = 65;
 
-/** @hime5 core.plan-judgment-test.long-questions */
+/** @hime5 sorting.plan-judgment-test.long-questions */
 const LONG_QUESTIONS = 40;
 
-/** @hime5 core.plan-judgment-test.usd-per-token */
+/** @hime5 sorting.plan-judgment-test.usd-per-token */
 const USD_PER_TOKEN = 3.8e-8;
 
-/** @hime5 core.plan-judgment-test.digits */
+/** @hime5 sorting.plan-judgment-test.digits */
 const DIGITS = 12;
 
-/** @hime5 core.plan-judgment-test.source */
+/** @hime5 sorting.plan-judgment-test.source */
 type Source = Readonly<{
   videos: number;
   questions: readonly NonNullable<Parameters<typeof samplePredicate>[0]>[];

@@ -1,4 +1,4 @@
-# @nicovault/core
+# @nicovault/sorting
 
 This workspace holds the pure functions of NicoVault: normalizing a video, hashing a question, evaluating a view and planning the requests to a decision model.
 

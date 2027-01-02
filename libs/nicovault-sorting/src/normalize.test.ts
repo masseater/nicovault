@@ -3,16 +3,16 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { recordFromListItem, recordFromWatch } from "./normalize.ts";
 
-/** @hime5 core.normalize-test.nothing */
+/** @hime5 sorting.normalize-test.nothing */
 const NOTHING = Option.getOrNull(Option.none());
 
-/** @hime5 core.normalize-test.saved-at */
+/** @hime5 sorting.normalize-test.saved-at */
 const SAVED_AT = 1_700_000_000_000;
 
-/** @hime5 core.normalize-test.added-at */
+/** @hime5 sorting.normalize-test.added-at */
 const ADDED_AT = "2020-01-01T00:00:00+09:00";
 
-/** @hime5 core.normalize-test.watch */
+/** @hime5 sorting.normalize-test.watch */
 const WATCH: Parameters<typeof recordFromWatch>[0]["watch"] = {
   video: {
     id: "sm9",

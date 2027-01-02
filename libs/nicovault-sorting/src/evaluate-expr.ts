@@ -9,7 +9,7 @@ import { Array as Arr, Match, Number as Num, Predicate, String as Str, pipe } fr
 
 import { foldText } from "./clean-text.ts";
 
-/** @hime5 core.evaluate-expr.searchable */
+/** @hime5 sorting.evaluate-expr.searchable */
 export type Searchable = Readonly<{
   video: typeof VideoRecord.Type;
   texts: Readonly<Record<typeof SearchableTextField.Type, string>>;
@@ -35,7 +35,7 @@ export const searchableVideo = (video: typeof VideoRecord.Type): Searchable => (
   ),
 });
 
-/** @hime5 core.evaluate-expr.range */
+/** @hime5 sorting.evaluate-expr.range */
 type Range = Readonly<{ from: number | null; to: number | null }>;
 
 const within = ({ from, to }: Range): Predicate.Predicate<number> =>

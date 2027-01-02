@@ -1,6 +1,6 @@
-import { approvedTasks } from "@nicovault/core";
 import { ALL_PENDING, SAMPLE_FIVE } from "@nicovault/schema";
 import type { ApprovalMode } from "@nicovault/schema";
+import { approvedTasks } from "@nicovault/sorting";
 import { Progress } from "@r_masseater/dorvelin";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 

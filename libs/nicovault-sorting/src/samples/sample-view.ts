@@ -7,7 +7,7 @@ import type {
 } from "@nicovault/schema";
 import { Array as Arr, Record, String as Str, pipe } from "effect";
 
-/** @hime5 core.sample-view-fixture.hash-length */
+/** @hime5 sorting.sample-view-fixture.hash-length */
 const HASH_LENGTH = 64;
 
 export const hashOf = (text: string): string => pipe(text, Str.padStart(HASH_LENGTH, "0"));

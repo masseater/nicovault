@@ -10,10 +10,10 @@ import { Array as Arr, DateTime, Option, flow, pipe } from "effect";
 
 import { cleanDescriptionOf, foldText } from "./clean-text.ts";
 
-/** @hime5 core.normalize.none */
+/** @hime5 sorting.normalize.none */
 const NONE = 0;
 
-/** @hime5 core.normalize.first-epoch */
+/** @hime5 sorting.normalize.first-epoch */
 const FIRST_EPOCH = 0;
 
 const thumbnailOf = ({
@@ -23,7 +23,7 @@ const thumbnailOf = ({
 }: Readonly<Partial<Record<keyof typeof Thumbnail.Type, string | null | undefined>>>): string =>
   largeUrl ?? middleUrl ?? url ?? "";
 
-/** @hime5 core.normalize.uncounted */
+/** @hime5 sorting.normalize.uncounted */
 const UNCOUNTED: (typeof VideoRecord.Type)["counts"] = { view: 0, comment: 0, mylist: 0, like: 0 };
 
 const ownerOf = (

@@ -1,5 +1,5 @@
-import { blankView, hasNoRules } from "@nicovault/core";
 import type { VaultSnapshot, ViewDefinition } from "@nicovault/schema";
+import { blankView, hasNoRules } from "@nicovault/sorting";
 import { Array as Arr, Function as Fn, Option, Order, pipe } from "effect";
 
 import { EMPTY, completed } from "#/vault/conditions/index.ts";

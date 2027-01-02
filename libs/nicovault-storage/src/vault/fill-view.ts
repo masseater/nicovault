@@ -1,6 +1,6 @@
-import { blankView } from "@nicovault/core";
 import { LONGEST_NAME } from "@nicovault/schema";
 import type { ViewDefinition } from "@nicovault/schema";
+import { blankView } from "@nicovault/sorting";
 import { Array as Arr, Clock, Effect, Option, String as Str, pipe } from "effect";
 
 import { VIEWS, commit, everyRowOf, puts } from "#/vault-db/index.ts";

@@ -1,7 +1,7 @@
 import { DESCRIPTION_CODE_POINTS } from "@nicovault/schema";
 import { Array as Arr, Option, String as Str, flow, pipe } from "effect";
 
-/** @hime5 core.clean-text.named-entities */
+/** @hime5 sorting.clean-text.named-entities */
 const NAMED_ENTITIES: ReadonlyMap<string, string> = new Map([
   ["amp", "&"],
   ["lt", "<"],
@@ -11,13 +11,13 @@ const NAMED_ENTITIES: ReadonlyMap<string, string> = new Map([
   ["nbsp", " "],
 ]);
 
-/** @hime5 core.clean-text.last-code-point */
+/** @hime5 sorting.clean-text.last-code-point */
 const LAST_CODE_POINT = 1_114_111;
 
-/** @hime5 core.clean-text.entity-start */
+/** @hime5 sorting.clean-text.entity-start */
 const ENTITY_START = 1;
 
-/** @hime5 core.clean-text.entity-end */
+/** @hime5 sorting.clean-text.entity-end */
 const ENTITY_END = -1;
 
 const characterOf = (code: string): string =>

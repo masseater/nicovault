@@ -1,4 +1,4 @@
-import { planJudgment } from "@nicovault/core";
+import { planJudgment } from "@nicovault/sorting";
 import { Function as Fn } from "effect";
 
 import { evaluated } from "#/vault/catalog/index.ts";

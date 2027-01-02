@@ -1,7 +1,7 @@
 import type { VideoRecord } from "@nicovault/schema";
 import { Option } from "effect";
 
-/** @hime5 core.sample-video-fixture.nothing */
+/** @hime5 sorting.sample-video-fixture.nothing */
 const NOTHING = Option.getOrNull(Option.none());
 
 export const sampleVideo = (
