@@ -24,6 +24,7 @@ export const followMylistLayer = FollowMylist.toLayer(
           yield* followMylist(follows);
           return PageMessage.DidWork();
         },
+        Effect.tapError(Effect.logWarning),
         Effect.orElseSucceed(() =>
           PageMessage.FailedWork({ text: "マイリストの設定を保存できませんでした" }),
         ),

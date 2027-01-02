@@ -46,6 +46,7 @@ const work = Effect.fn(
     }
     return true;
   },
+  Effect.tapError(Effect.logWarning),
   Effect.orElseSucceed(() => false),
 );
 

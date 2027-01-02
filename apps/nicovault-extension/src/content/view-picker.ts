@@ -10,8 +10,12 @@ type Choice = typeof ViewChoice.Type;
 /** @hime5 extension.view-picker.gap */
 const GAP = 8;
 
-const rowOf = (videoId: string, { isInside, name, viewId }: Choice): HTMLButtonElement => {
-  const button = made("button", {
+const rowOf = (
+  page: Document,
+  videoId: string,
+  { isInside, name, viewId }: Choice,
+): HTMLButtonElement => {
+  const button = made(page, "button", {
     type: "button",
     "data-nicovault-video": videoId,
     "data-nicovault-view": viewId,
@@ -22,18 +26,18 @@ const rowOf = (videoId: string, { isInside, name, viewId }: Choice): HTMLButtonE
   return button;
 };
 
-const anchorOf = (videoId: string): Option.Option<Element> => {
+const anchorOf = (page: Document, videoId: string): Option.Option<Element> => {
   const own = `.nicovault[data-nicovault-video="${videoId}"]`;
   return pipe(
-    Option.fromNullOr(globalThis.document.querySelector(`${own}:hover`)),
-    Option.orElse(() => Option.fromNullOr(globalThis.document.querySelector(own))),
+    Option.fromNullOr(page.querySelector(`${own}:hover`)),
+    Option.orElse(() => Option.fromNullOr(page.querySelector(own))),
   );
 };
 
 const placeBy = (panel: HTMLElement, anchor: Element): DOMRect => {
   const { bottom, right, top } = anchor.getBoundingClientRect();
   const { height, width } = panel.getBoundingClientRect();
-  const { clientHeight, clientWidth } = globalThis.document.documentElement;
+  const { clientHeight, clientWidth } = panel.ownerDocument.documentElement;
   const left = pipe(right - width, Num.clamp({ minimum: GAP, maximum: clientWidth - width - GAP }));
   const below = bottom + GAP;
   const above = top - GAP - height;
@@ -49,14 +53,14 @@ const placeBy = (panel: HTMLElement, anchor: Element): DOMRect => {
 
 const settledBy = (panel: HTMLElement, videoId: string): HTMLElement => {
   pipe(
-    anchorOf(videoId),
+    anchorOf(panel.ownerDocument, videoId),
     Option.map((anchor) => placeBy(panel, anchor)),
   );
   return panel;
 };
 
-const opened = (videoId: string, children: readonly HTMLElement[]): HTMLElement => {
-  const panel = made("div", {});
+const opened = (page: Document, videoId: string, children: readonly HTMLElement[]): HTMLElement => {
+  const panel = made(page, "div", {});
   panel.className = "nicovault-picker";
   panel.popover = "auto";
   panel.append(...children);
@@ -68,15 +72,13 @@ const opened = (videoId: string, children: readonly HTMLElement[]): HTMLElement 
   panel.addEventListener("keydown", (event) => {
     event.stopPropagation();
   });
-  globalThis.document.body.append(panel);
+  page.body.append(panel);
   panel.showPopover();
   return settledBy(panel, videoId);
 };
 
-const current = (): Option.Option<HTMLElement> =>
-  Option.fromNullOr(
-    globalThis.document.querySelector<HTMLElement>(".nicovault-picker:popover-open"),
-  );
+const current = (page: Document): Option.Option<HTMLElement> =>
+  Option.fromNullOr(page.querySelector<HTMLElement>(".nicovault-picker:popover-open"));
 
 const folded = (text: string): string => pipe(text, Str.normalize("NFKC"), Str.toLowerCase);
 
@@ -106,20 +108,22 @@ const narrowed = ({ create, field, rows }: Parts): readonly HTMLButtonElement[] 
   return shown;
 };
 
-const entered = (parts: Parts): void => {
+const entered = (parts: Parts): Option.Option<HTMLButtonElement> => {
   const shown = narrowed(parts);
-  const first = pipe(
+  return pipe(
     Arr.head(shown),
-    Option.getOrElse(() => parts.create),
+    Option.orElseSome(() => parts.create),
+    Option.filter(() => Str.isNonEmpty(Str.trim(parts.field.value))),
+    Option.map((first) => {
+      first.click();
+      return first;
+    }),
   );
-  if (Str.isNonEmpty(Str.trim(parts.field.value))) {
-    first.click();
-  }
 };
 
-const formOf = (parts: Parts): HTMLElement => {
+const formOf = (page: Document, parts: Parts): HTMLElement => {
   narrowed(parts);
-  const form = made("form", {});
+  const form = made(page, "form", {});
   form.className = "nicovault-form";
   form.append(parts.field);
   parts.field.addEventListener("input", () => {
@@ -132,8 +136,12 @@ const formOf = (parts: Parts): HTMLElement => {
   return form;
 };
 
-const chooser = (videoId: string, views: readonly Choice[]): readonly HTMLElement[] => {
-  const field = made("input", {
+const chooser = (
+  page: Document,
+  videoId: string,
+  views: readonly Choice[],
+): readonly HTMLElement[] => {
+  const field = made(page, "input", {
     type: "text",
     maxlength: String(LONGEST_NAME),
     placeholder: "リストを探す、新しく作る",
@@ -142,22 +150,22 @@ const chooser = (videoId: string, views: readonly Choice[]): readonly HTMLElemen
   field.className = "nicovault-name";
   const rows = pipe(
     views,
-    Arr.map((choice) => rowOf(videoId, choice)),
+    Arr.map((choice) => rowOf(page, videoId, choice)),
   );
-  const create = made("button", {
+  const create = made(page, "button", {
     type: "button",
     "data-nicovault-video": videoId,
   });
   create.className = "nicovault-create";
-  const list = made("div", {});
+  const list = made(page, "div", {});
   list.className = "nicovault-views";
   list.append(...rows);
-  return [formOf({ field, rows, create }), list, create];
+  return [formOf(page, { field, rows, create }), list, create];
 };
 
-export const hideViews = (): Option.Option<HTMLElement> =>
+export const hideViews = (page: Document): Option.Option<HTMLElement> =>
   pipe(
-    current(),
+    current(page),
     Option.map((panel) => {
       panel.remove();
       return panel;
@@ -165,22 +173,26 @@ export const hideViews = (): Option.Option<HTMLElement> =>
   );
 
 /** @stability unstable */
-export const showViews = (videoId: string, views: readonly Choice[]): HTMLElement => {
-  hideViews();
-  const heading = made("p", {});
+export const showViews = (
+  page: Document,
+  videoId: string,
+  views: readonly Choice[],
+): HTMLElement => {
+  hideViews(page);
+  const heading = made(page, "p", {});
   heading.className = "nicovault-heading";
   heading.textContent = "保存しました。リストにも追加";
-  return opened(videoId, [heading, ...chooser(videoId, views)]);
+  return opened(page, videoId, [heading, ...chooser(page, videoId, views)]);
 };
 
-export const showTrouble = (videoId: string, text: string): HTMLElement => {
-  const note = made("p", { role: "alert" });
+export const showTrouble = (page: Document, videoId: string, text: string): HTMLElement => {
+  const note = made(page, "p", { role: "alert" });
   note.className = "nicovault-trouble";
   note.textContent = text;
   return pipe(
-    current(),
+    current(page),
     Option.match({
-      onNone: () => opened(videoId, [note]),
+      onNone: () => opened(page, videoId, [note]),
       onSome: (panel) => {
         panel.append(note);
         return settledBy(panel, videoId);
@@ -201,10 +213,13 @@ export const pickedBy = (button: HTMLElement): Picked => {
   };
 };
 
-export const markPicked = ({ isInside, videoId, viewId }: Picked): readonly Element[] =>
+export const markPicked = (
+  page: Document,
+  { isInside, videoId, viewId }: Picked,
+): readonly Element[] =>
   pipe(
     [
-      ...globalThis.document.querySelectorAll(
+      ...page.querySelectorAll(
         `.nicovault-view[data-nicovault-view="${viewId}"][data-nicovault-video="${videoId}"]`,
       ),
     ],

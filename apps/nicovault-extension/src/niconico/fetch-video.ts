@@ -52,10 +52,11 @@ const seriesOf = Effect.fn(
       }),
     });
     const { data } = yield* lazy.pipe(HttpClientResponse.schemaBodyJson(SeriesResponse));
-    return yield* Effect.fromNullishOr(data.series);
+    return Option.fromNullOr(data.series);
   },
   Effect.provideService(FetchHttpClient.RequestInit, { credentials: "omit" }),
-  Effect.option,
+  Effect.tapError(Effect.logDebug),
+  Effect.orElseSucceed((): Option.Option<typeof Series.Type> => Option.none()),
 );
 
 const taggedError = Schema.TaggedError;
@@ -82,12 +83,18 @@ const reasonIn = (error: HttpClientError.HttpClientError): Effect.Effect<string>
   return reason.response.pipe(
     HttpClientResponse.schemaBodyJson(Refusal),
     Effect.map(({ data }) => data.reasonCode),
-    Effect.orElseSucceed(() => ""),
+    Effect.catchTags({
+      HttpClientError: () => Effect.succeed(""),
+      SchemaError: () => Effect.succeed(""),
+    }),
   );
 };
 
 const watchOf = Effect.fn(function* watchOf(videoId: string) {
-  return yield* watchAs("v3", videoId).pipe(Effect.catch(() => watchAs("v3_guest", videoId)));
+  const asGuest = watchAs("v3_guest", videoId);
+  return yield* watchAs("v3", videoId).pipe(
+    Effect.catchTags({ HttpClientError: () => asGuest, SchemaError: () => asGuest }),
+  );
 }, patiently);
 
 const readWatch = Effect.fn(function* readWatch(videoId: string) {

@@ -200,9 +200,7 @@ describe("a pool of any videos", () => {
       expect(shortPending).toStrictEqual([]);
     });
 
-    expect(() => {
-      assert(placedOnce);
-    }).not.toThrow();
+    return expect(assert(placedOnce)).resolves.toBeUndefined();
   });
 });
 

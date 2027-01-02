@@ -92,7 +92,7 @@ export const readDetails = Effect.fn(function* readDetails<Failure, Needs>(
       yield* keptFrom(buffer);
     }
   });
-  const rest = keptFrom(buffer).pipe(Effect.ignore);
+  const rest = keptFrom(buffer).pipe(Effect.ignore({ log: "Warn" }));
   yield* pipe(
     Stream.fromIterable(videoIds),
     Stream.mapEffect(detailsOf, { concurrency: AT_ONCE }),

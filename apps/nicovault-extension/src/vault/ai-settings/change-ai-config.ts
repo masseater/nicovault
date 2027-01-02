@@ -71,7 +71,7 @@ const read = Effect.fn(function* read() {
 
 const textOf = (secret: Redacted.Redacted): string => pipe(Redacted.value(secret), Str.trim);
 
-const filled = <Value>(parts: readonly string[], value: Value): Value | null =>
+const filled = <Value>(parts: readonly string[], value: Value): Option.Option<Value> =>
   pipe(
     Option.some(value),
     Option.filter(() =>
@@ -80,7 +80,6 @@ const filled = <Value>(parts: readonly string[], value: Value): Value | null =>
         Arr.some((part) => Str.isNonEmpty(part)),
       ),
     ),
-    Option.getOrNull,
   );
 
 const save = Effect.fn(function* save(form: typeof AiForm.Type) {
@@ -88,8 +87,8 @@ const save = Effect.fn(function* save(form: typeof AiForm.Type) {
   const apiToken = textOf(form.apiToken);
   const apiKey = textOf(form.apiKey);
   const config = yield* Schema.decodeEffect(StoredAiConfig)({
-    cloudflare: filled([accountId, apiToken], { accountId, apiToken }),
-    typesafe: filled([apiKey], { apiKey }),
+    cloudflare: Option.getOrNull(filled([accountId, apiToken], { accountId, apiToken })),
+    typesafe: Option.getOrNull(filled([apiKey], { apiKey })),
     concurrency: form.concurrency,
   });
   yield* writeAiConfig(config);
@@ -118,14 +117,20 @@ const changed = (
     Read: () => read().pipe(Effect.orElseSucceed(() => failedWith("設定を読めませんでした"))),
     Save: ({ form }) =>
       save(form).pipe(
-        Effect.catchTag("JudgeFailed", () =>
-          Effect.succeed(failedWith("保存しましたが、通信は許可されていません")),
-        ),
-        Effect.orElseSucceed(() =>
-          failedWith("アカウント ID は 32 桁の英数字で、API トークンと両方入れてください"),
-        ),
+        Effect.catchTags({
+          JudgeFailed: () => Effect.succeed(failedWith("保存しましたが、通信は許可されていません")),
+          SchemaError: () =>
+            Effect.succeed(
+              failedWith("アカウント ID は 32 桁の英数字で、API トークンと両方入れてください"),
+            ),
+          AreaFailed: () => Effect.succeed(failedWith("設定を保存できませんでした")),
+        }),
       ),
-    Remove: () => remove().pipe(Effect.orElseSucceed(() => failedWith("削除できませんでした"))),
+    Remove: () =>
+      remove().pipe(
+        Effect.tapError(Effect.logWarning),
+        Effect.orElseSucceed(() => failedWith("削除できませんでした")),
+      ),
   });
 
 /**

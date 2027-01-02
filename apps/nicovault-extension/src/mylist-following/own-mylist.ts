@@ -51,6 +51,15 @@ export class MylistRefused extends taggedError<MylistRefused, { readonly brand: 
   { code: Schema.String, isPassing: Schema.Boolean },
 ) {}
 
+const codeIn = Effect.fn(function* codeIn(response: HttpClientResponse.HttpClientResponse) {
+  const unexplained = Effect.succeed(String(response.status));
+  return yield* response.pipe(
+    HttpClientResponse.schemaBodyJson(Refusal),
+    Effect.map(({ meta }) => meta.errorCode),
+    Effect.catchTags({ HttpClientError: () => unexplained, SchemaError: () => unexplained }),
+  );
+});
+
 const refused = Effect.fn(function* refused(failure: HttpClientError.HttpClientError) {
   const { reason } = failure;
   if (!("response" in reason)) {
@@ -63,11 +72,7 @@ const refused = Effect.fn(function* refused(failure: HttpClientError.HttpClientE
   if (response.status === UNAUTHORIZED) {
     return yield* MylistRefused.make({ code: LOGGED_OUT, isPassing: true });
   }
-  const code = yield* response.pipe(
-    HttpClientResponse.schemaBodyJson(Refusal),
-    Effect.map(({ meta }) => meta.errorCode),
-    Effect.orElseSucceed(() => String(response.status)),
-  );
+  const code = yield* codeIn(response);
   return yield* MylistRefused.make({ code, isPassing: isPassing(failure) });
 });
 

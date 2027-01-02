@@ -29,6 +29,7 @@ const started = Effect.fn(
     yield* tellWorker({ _tag: "StartPlaying", name, videoIds: ordered });
     return PageMessage.DidWork();
   },
+  Effect.tapError(Effect.logWarning),
   Effect.orElseSucceed(() => PageMessage.FailedWork({ text: "再生を始められませんでした" })),
 );
 

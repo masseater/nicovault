@@ -10,8 +10,8 @@ export type Marks = Readonly<{
   failed: ReadonlySet<string>;
 }>;
 
-export const vaultButton = (videoId: string): HTMLButtonElement => {
-  const button = globalThis.document.createElement("button");
+export const vaultButton = (page: Document, videoId: string): HTMLButtonElement => {
+  const button = page.createElement("button");
   button.type = "button";
   button.className = "nicovault";
   button.dataset["nicovaultVideo"] = videoId;

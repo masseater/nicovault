@@ -34,8 +34,9 @@ const levelsOf = (levels: typeof Levels.Type): readonly number[] => {
   );
 };
 
-const typed = (answer: typeof RawAnswer.Type): unknown =>
+const typed = (answer: typeof RawAnswer.Type): typeof DecisionAnswer.Encoded =>
   Match.value(answer).pipe(
+    Match.withReturnType<typeof DecisionAnswer.Encoded>(),
     Match.when(Predicate.isNumber, (noul) => ({ type: "noul", noul })),
     Match.when({ noul: Predicate.isNumber }, ({ noul }) => ({ type: "noul", noul })),
     Match.when({ choice: Predicate.isString }, (choice) => ({ ...choice, type: "choice" })),
@@ -51,7 +52,7 @@ export const readAnswer = Effect.fn(function* readAnswer(
   question: (typeof BundledDecisionTask.Type)["questions"][string],
   answer: typeof RawAnswer.Type,
 ) {
-  const read = yield* pipe(answer, typed, Schema.decodeUnknownEffect(DecisionAnswer));
+  const read = yield* pipe(answer, typed, Schema.decodeEffect(DecisionAnswer));
   return yield* Effect.succeed(read).pipe(
     Effect.filterOrFail(({ type }) => type === question.type),
   );

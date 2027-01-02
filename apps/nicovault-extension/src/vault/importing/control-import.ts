@@ -17,6 +17,7 @@ const controlled = ({
 }: Readonly<{ request: typeof ImportRequest.Type }>): Effect.Effect<typeof PageMessage.Type> =>
   tellWorker({ _tag: "ControlImport", request }).pipe(
     Effect.as(PageMessage.DidWork()),
+    Effect.tapError(Effect.logWarning),
     Effect.orElseSucceed(() => PageMessage.FailedWork({ text: "取り込みを操作できませんでした" })),
   );
 

@@ -29,6 +29,7 @@ export const restoreVaultLayer = RestoreVault.toLayer(
           const count = yield* restoreBackup(text);
           return PageMessage.RestoredBackup({ count });
         },
+        Effect.tapError(Effect.logWarning),
         Effect.orElseSucceed(() =>
           PageMessage.FailedWork({ text: "NicoVault のバックアップとして読めませんでした" }),
         ),

@@ -52,6 +52,7 @@ export const runJudgmentLayer = RunJudgment.toLayer(
         Effect.catchTag("JudgeFailed", ({ reason }) =>
           Effect.succeed(PageMessage.EndedJudgment({ problem: PROBLEMS[reason] })),
         ),
+        Effect.tapError(Effect.logWarning),
         Effect.orElseSucceed(() =>
           PageMessage.EndedJudgment({ problem: "判定結果を保存できませんでした" }),
         ),

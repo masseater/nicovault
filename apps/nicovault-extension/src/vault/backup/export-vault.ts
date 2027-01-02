@@ -34,6 +34,7 @@ export const exportVaultLayer = ExportVault.toLayer(
           yield* HtmlFiles.download(file);
           return PageMessage.DidWork();
         },
+        Effect.tapError(Effect.logWarning),
         Effect.orElseSucceed(() => PageMessage.FailedWork({ text: "書き出せませんでした" })),
         Effect.provideContext(context),
       ),

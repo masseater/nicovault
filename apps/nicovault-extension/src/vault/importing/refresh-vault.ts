@@ -56,7 +56,7 @@ export const refreshVaultLayer = RefreshVault.toLayer(
     Effect.map(
       (context) => (): Effect.Effect<typeof PageMessage.Type> =>
         refreshed().pipe(
-          Effect.ignore,
+          Effect.ignore({ log: "Warn" }),
           Effect.as(PageMessage.DidWork()),
           Effect.provideContext(context),
         ),

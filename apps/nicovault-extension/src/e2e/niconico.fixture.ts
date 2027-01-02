@@ -1,3 +1,4 @@
+import type { ListItem, WatchPayload } from "@nicovault/schema";
 import { Array as Arr, Effect, Match, Option, String as Str, pipe } from "effect";
 import type { BrowserContext, Page, Route } from "playwright";
 
@@ -25,7 +26,7 @@ const MYLIST_PAGE = `<!doctype html><title>mylist</title>
 <ul class="SubMenuLinkList MylistSideContainer-categoryList" style="inline-size:184px">
 <li><a href="/my/mylist">マイリスト一覧</a></li></ul>`;
 
-const watchPayload = (videoId: string): unknown => ({
+const watchPayload = (videoId: string): Readonly<{ data: typeof WatchPayload.Encoded }> => ({
   data: {
     video: {
       id: videoId,
@@ -52,7 +53,7 @@ const VIDEO = {
   thumbnail: { url: "https://nicovideo.cdn.nimg.jp/thumbnails/9/9" },
 };
 
-export const listItem = (videoId: string): Readonly<Record<string, unknown>> => ({
+export const listItem = (videoId: string): typeof ListItem.Encoded => ({
   watchId: videoId,
   addedAt: "2024-02-13T09:56:10+09:00",
   status: "public",
@@ -65,13 +66,21 @@ const NOTHING = Option.getOrNull(Option.none());
 /** @hime5 extension.e2e.nobody */
 const NOBODY = { ownerType: "hidden", visibility: "hidden", id: NOTHING, name: NOTHING };
 
-export const hiddenItem = (videoId: string): unknown => ({
+export const hiddenItem = (videoId: string): typeof ListItem.Encoded => ({
   ...listItem(videoId),
   status: "hidden",
   video: { ...VIDEO, title: "非公開動画", owner: NOBODY },
 });
 
-export const likedItem = (videoId: string, likedAt: string): unknown => ({
+/** @hime5 extension.e2e.liked-item */
+type LikedItem = Readonly<{
+  status: string;
+  likedAt: string;
+  thanksMessage: string | null;
+  video: (typeof ListItem.Encoded)["video"] & Readonly<{ id: string }>;
+}>;
+
+export const likedItem = (videoId: string, likedAt: string): LikedItem => ({
   status: "public",
   likedAt,
   thanksMessage: NOTHING,
@@ -116,7 +125,7 @@ const OWN_LISTS: Readonly<Record<string, unknown>> = {
 /** @hime5 extension.e2e.html */
 export const HTML = { contentType: "text/html; charset=utf-8" };
 
-const servedFor = (path: string): Parameters<Route["fulfill"]>[0] => {
+const servedFor = (path: string): NonNullable<Parameters<Route["fulfill"]>[0]> => {
   const parts = pipe(path, Str.split("/"), Arr.filter(Str.isNonEmpty));
   const first = pipe(
     parts,
@@ -138,15 +147,18 @@ const servedFor = (path: string): Parameters<Route["fulfill"]>[0] => {
   );
 };
 
-const served = (route: Route): Promise<void> => {
-  const { pathname } = new URL(route.request().url());
-  return route.fulfill(servedFor(pathname));
-};
-
 /** @hime5 extension.e2e.served-niconico */
 export const servedNiconico = Extension.pipe(
   Effect.flatMap(({ context }) =>
-    act(() => context.route(({ hostname }) => NICONICO.has(hostname), served)),
+    act(() =>
+      context.route(
+        ({ hostname }) => NICONICO.has(hostname),
+        (route) => {
+          const { pathname } = new URL(route.request().url());
+          return route.fulfill(servedFor(pathname));
+        },
+      ),
+    ),
   ),
 );
 

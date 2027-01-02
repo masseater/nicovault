@@ -118,6 +118,7 @@ export const changeVaultLayer = ChangeVault.toLayer(
     const undos: Undos = yield* Ref.make<readonly Undo[]>([]);
     return ({ change }): Effect.Effect<typeof PageMessage.Type> =>
       applied(undos, change).pipe(
+        Effect.tapError(Effect.logWarning),
         Effect.orElseSucceed(() => PageMessage.FailedWork({ text: "保存できませんでした" })),
         Effect.provideContext(context),
       );

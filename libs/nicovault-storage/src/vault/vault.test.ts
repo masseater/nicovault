@@ -6,7 +6,7 @@ import {
   sampleView,
   verdictsOf,
 } from "@nicovault/sorting/samples";
-import { Array as Arr, Effect, Option, Scheduler, Schema, Stream, pipe } from "effect";
+import { Array as Arr, Effect, Predicate, Scheduler, Schema, Stream, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
 import { freshVault } from "#/samples/index.ts";
@@ -239,10 +239,10 @@ layer(freshVault, { buildPerTest: true })("backup", (it) => {
     Effect.gen(function* refused() {
       yield* filled;
       const before = yield* firstSnapshot;
-      const outcome = yield* restoreBackup('{"formatVersion":1,"videos":[{}]}').pipe(Effect.option);
+      const failure = yield* restoreBackup('{"formatVersion":1,"videos":[{}]}').pipe(Effect.flip);
       const after = yield* firstSnapshot;
 
-      expect(outcome).toStrictEqual(Option.none());
+      expect(Predicate.isTagged(failure, "SchemaError")).toBe(true);
       expect(after).toStrictEqual(before);
     }),
   );

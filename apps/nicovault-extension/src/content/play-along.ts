@@ -25,13 +25,14 @@ const goOn = Effect.fn(function* goOn({ next }: Place) {
 
 const playAlong = Effect.fn(function* playAlong(videoId: string) {
   const place = yield* askPlace(videoId).pipe(
+    Effect.tapError(Effect.logWarning),
     Effect.orElseSucceed((): Option.Option<Place> => Option.none()),
   );
   if (Option.isNone(place)) {
-    hidePlaying();
+    hidePlaying(globalThis.document);
     return;
   }
-  showPlaying(place.value);
+  showPlaying(globalThis.document, place.value);
   yield* Effect.all([begin, goOn(place.value)], { concurrency: "unbounded", discard: true });
 }, Effect.exit);
 
@@ -42,7 +43,7 @@ const noteStarted = Effect.fn(function* noteStarted(videoId: string) {
 
 /** @hime5 extension.play-along.stop-playing */
 export const stopPlaying = tellWorker({ _tag: "StopPlaying" }).pipe(
-  Effect.map(() => hidePlaying()),
+  Effect.map(() => hidePlaying(globalThis.document)),
   Effect.asVoid,
 );
 
