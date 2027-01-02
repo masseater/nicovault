@@ -1,6 +1,7 @@
 import { Array as Arr, Effect, Match, Option, Record, Result, SynchronizedRef, pipe } from "effect";
 
-import { DatabaseFailed } from "./database-failed.ts";
+import { DatabaseFailed, settled } from "#/idb-request/index.ts";
+
 import type { Change, StoreName } from "./tables.ts";
 
 /** @hime5 storage.database.name */
@@ -42,24 +43,6 @@ const LAYOUT: Readonly<
 };
 
 const failed = (cause: unknown): DatabaseFailed => DatabaseFailed.make({ cause });
-
-const settled = <Value>(open: () => IDBRequest<Value>): Effect.Effect<Value, DatabaseFailed> =>
-  Effect.callback((resume) => {
-    const asked = Result.try({ try: open, catch: failed });
-    Result.match(asked, {
-      onFailure: (failure) => {
-        resume(Effect.fail(failure));
-      },
-      onSuccess: (request) => {
-        request.addEventListener("success", () => {
-          resume(Effect.succeed(request.result));
-        });
-        request.addEventListener("error", () => {
-          resume(Effect.fail(failed(request.error)));
-        });
-      },
-    });
-  });
 
 const lay = (database: IDBDatabase): readonly IDBIndex[] =>
   pipe(

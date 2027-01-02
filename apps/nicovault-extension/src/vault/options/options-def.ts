@@ -2,6 +2,8 @@ import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { FolderAct, WatchFolder } from "#/vault/session/index.ts";
+
 import { OptionsMessage } from "./options-message.ts";
 import { WatchAiStatus } from "./watch-ai-status.ts";
 import { WatchFollowing } from "./watch-following.ts";
@@ -12,6 +14,7 @@ import { WatchFollowing } from "./watch-following.ts";
  */
 export const OptionsEvents = UiSchema.TaggedEnum({
   Dismissed: {},
+  TendedFolder: { act: FolderAct },
   Restored: { count: Schema.Int },
   Failed: { text: Schema.String },
 });
@@ -27,6 +30,7 @@ export const OptionsDef = Html.component({
   message: OptionsMessage,
   events: OptionsEvents,
   queries: {
+    folder: { query: WatchFolder, args: () => ({}) },
     following: { query: WatchFollowing, args: () => ({}) },
     status: { query: WatchAiStatus, args: () => ({}) },
   },

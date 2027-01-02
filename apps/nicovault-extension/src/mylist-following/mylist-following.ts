@@ -4,7 +4,7 @@ import type { Option } from "effect";
 
 import type { Niconico } from "#/niconico/index.ts";
 
-import { followMylist, mylistFollowing, noteChanges } from "./follow-mylist.ts";
+import { adoptFollowing, followMylist, mylistFollowing, noteChanges } from "./follow-mylist.ts";
 import { followSave, followWaiting } from "./follow-save.ts";
 import { FollowingFailed } from "./following-failed.ts";
 
@@ -15,6 +15,7 @@ export class MylistFollowing extends Context.Service<
   Readonly<{
     isOn: Stream.Stream<boolean, FollowingFailed>;
     turn: (isOn: boolean) => Done;
+    adopt: (isOn: boolean) => Done;
     follow: (videoId: string, isSaved: boolean) => Done<Option.Option<string>>;
     followLater: (videoIds: readonly string[], isSaved: boolean) => Done;
     catchUp: Done;
@@ -40,6 +41,7 @@ export const mylistFollowingLayer = Layer.effect(
       return {
         isOn: mylistFollowing.pipe(Stream.mapError(failed), Stream.provideContext(context)),
         turn: bound(followMylist),
+        adopt: bound(adoptFollowing),
         follow: bound(followSave),
         followLater: bound(noteChanges),
         catchUp: bound(() => followWaiting)().pipe(Effect.asVoid),

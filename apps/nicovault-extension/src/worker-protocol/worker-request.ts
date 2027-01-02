@@ -16,5 +16,6 @@ export const WorkerRequest = Schema.TaggedUnion({
   FindPlace: { videoId: VideoId },
   StopPlaying: {},
   NotePlay: { videoId: VideoId },
+  SyncFolder: {},
   ControlImport: { request: ImportRequest },
 });

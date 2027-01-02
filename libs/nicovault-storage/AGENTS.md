@@ -7,5 +7,6 @@ This workspace holds the storage of NicoVault in the extension origin: the Index
 - Do not add HTTP clients here.
 - Change the `videos` store only inside the `nicovault-write` lock, and write `savedIds` before the lock is released.
 - Keep the API keys, which the extension stores itself, out of IndexedDB and backups.
+- `VaultBackup` is also the file that the extension keeps in a folder of the computer. Add a field as optional, because files of older versions are read again.
 - Read and write `chrome.storage.local` through `storedValue` and `storedEntries` of the `./extension-area` entry, which bind a key to its schema.
 - `src/vault/stored-shape.test.ts` pins the store names, keys and indexes that installed extensions hold. Write a migration before changing what it expects.

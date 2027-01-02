@@ -2,6 +2,7 @@ import { AsyncResult } from "effect/reactivity";
 
 import { showing } from "#/vault/catalog/index.ts";
 import type { Showing } from "#/vault/catalog/index.ts";
+import { FolderBanner } from "#/vault/folder/index.ts";
 import { TopBar } from "#/vault/searching/index.ts";
 import { VaultPageDef } from "#/vault/session/index.ts";
 
@@ -17,6 +18,7 @@ export const PageFrame = VaultPageDef.fragment(
     const main = html.main
       .class("main")
       .children(
+        FolderBanner(html),
         TopBar(html, showed.model),
         ...PageContent(html, showed, plays),
         Overlays(html, showed),

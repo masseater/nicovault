@@ -17,6 +17,9 @@ export const Adding = Schema.Struct({ videoIds: Schema.Array(VideoId), text: Sch
 /** @hime5 extension.page-message.notice */
 export const Notice = Schema.Struct({ text: Schema.String, canUndo: Schema.Boolean });
 
+/** @hime5 extension.page-message.folder-act */
+export const FolderAct = Schema.Literals(["choose", "allow", "leave"]);
+
 /**
  * @hime5 extension.page-message.page-message
  * @stability experimental
@@ -68,6 +71,8 @@ export const PageMessage = UiSchema.TaggedEnum({
   OpenedDialog: { dialog: DialogName },
   ClosedDialog: {},
   RestoredBackup: { count: Schema.Int },
+  TendedFolder: { act: FolderAct },
+  Told: { text: Schema.String },
   DidWork: {},
   FailedWork: { text: Schema.String },
   Changed: { text: Schema.String, stays: Schema.Boolean },
