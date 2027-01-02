@@ -9,9 +9,9 @@ import {
   WATCH_BUTTON,
   WRITES,
   answering,
+  reached,
   saved,
   writesFrom,
-  reached,
 } from "./niconico-answers.fixture.ts";
 import { hiddenItem, listItem, openNiconico, pressed, servedNiconico } from "./niconico.fixture.ts";
 import {

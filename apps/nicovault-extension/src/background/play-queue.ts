@@ -1,11 +1,10 @@
-import { PlayingPlace, VideoId } from "@nicovault/schema";
-import { ExtensionArea, titleOf } from "@nicovault/storage";
+import { VideoId } from "@nicovault/schema";
+import { titleOf } from "@nicovault/storage";
+import { storedValue } from "@nicovault/storage/extension-area";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 
 import { callChrome } from "#/chrome/index.ts";
-
-/** @hime5 extension.play-queue.key */
-const KEY = "playQueue";
+import { PlayingPlace } from "#/worker-protocol/index.ts";
 
 /** @hime5 extension.play-queue.queue */
 const Queue = Schema.Struct({
@@ -14,19 +13,14 @@ const Queue = Schema.Struct({
   videoIds: Schema.Array(VideoId),
 });
 
-const decoded = Schema.decodeUnknownOption(Queue);
+/** @hime5 extension.play-queue.stored-queue */
+const storedQueue = storedValue("playQueue", Queue);
 
 /** @hime5 extension.play-queue.step */
 const STEP = 1;
 
-/** @hime5 extension.play-queue.queued */
-const queued = ExtensionArea.pipe(
-  Effect.flatMap((area) => area.read(KEY)),
-  Effect.map((stored) => decoded(stored)),
-);
-
 /** @hime5 extension.play-queue.stop-playing */
-export const stopPlaying = ExtensionArea.pipe(Effect.flatMap((area) => area.remove(KEY)));
+export const stopPlaying = storedQueue.remove;
 
 const addressOf = (videoId: string): string => `https://www.nicovideo.jp/watch/${videoId}`;
 
@@ -39,7 +33,7 @@ const isPlayingIn =
     );
 
 const reusable = Effect.fn(function* reusable() {
-  const known = yield* queued;
+  const known = yield* storedQueue.read;
   const queue = yield* Effect.fromOption(known);
   const tab = yield* callChrome(() => chrome.tabs.get(queue.tabId));
   return yield* Effect.succeed(tab).pipe(Effect.filterOrFail(isPlayingIn(queue)));
@@ -62,11 +56,10 @@ export const startPlaying = Effect.fn(function* startPlaying({
   name,
   videoIds,
 }: Pick<typeof Queue.Type, "name" | "videoIds">) {
-  const area = yield* ExtensionArea;
   const first = yield* Effect.fromOption(Arr.head(videoIds));
   const { id } = yield* opened(addressOf(first));
   const tabId = yield* Effect.fromNullishOr(id);
-  yield* area.write(KEY, { tabId, name, videoIds });
+  yield* storedQueue.write({ tabId, name, videoIds });
 });
 
 const titled = Effect.fn(function* titled(videoId: string) {
@@ -94,7 +87,7 @@ const placeIn = Effect.fn(function* placeIn({ name, videoIds }: typeof Queue.Typ
 
 /** @stability unstable */
 export const placeOf = Effect.fn(function* placeOf(tabId: number, videoId: string) {
-  const known = yield* queued;
+  const known = yield* storedQueue.read;
   const found = pipe(
     known,
     Option.filter((queue) => queue.tabId === tabId),
@@ -111,7 +104,7 @@ export const placeOf = Effect.fn(function* placeOf(tabId: number, videoId: strin
 
 /** @stability unstable */
 export const leftTab = Effect.fn(function* leftTab(tabId: number) {
-  const known = yield* queued;
+  const known = yield* storedQueue.read;
   if (
     pipe(
       known,

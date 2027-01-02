@@ -1,8 +1,8 @@
 import { Array as Arr, Option, Predicate, Record, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { ChoiceField, IconButton, pressed } from "#/vault/parts/index.ts";
-import type { Choice } from "#/vault/parts/index.ts";
+import { ChoiceField, IconButton, pressed } from "#/vault/controls/index.ts";
+import type { Choice } from "#/vault/controls/index.ts";
 
 import {
   addRow,

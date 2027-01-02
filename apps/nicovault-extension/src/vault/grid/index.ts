@@ -1,4 +1,5 @@
-export { Cover } from "./cover.ts";
 export { Empty } from "./empty.ts";
+export { columnsFor } from "./grid-shape.ts";
+export { gridUpdates } from "./grid-updates.ts";
 export { Tile } from "./tile.ts";
-export { VideoGrid, columnsFor } from "./video-grid.ts";
+export { VideoGrid } from "./video-grid.ts";

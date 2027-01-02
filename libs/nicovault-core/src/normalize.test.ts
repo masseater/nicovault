@@ -1,9 +1,7 @@
 import { Option } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { sampleVideo } from "#/samples/index.ts";
-
-import { recordFromListItem, recordFromWatch, toDecisionState } from "./normalize.ts";
+import { recordFromListItem, recordFromWatch } from "./normalize.ts";
 
 /** @hime5 core.normalize-test.nothing */
 const NOTHING = Option.getOrNull(Option.none());
@@ -102,18 +100,6 @@ describe(recordFromListItem, () => {
       isDeletedOnRemote: true,
       ownerId: NOTHING,
       ownerName: NOTHING,
-    });
-  });
-});
-
-describe(toDecisionState, () => {
-  it("holds only what a question can be about", () => {
-    expect(toDecisionState(sampleVideo())).toStrictEqual({
-      title: "新・豪血寺一族 -煩悩解放 - レッツゴー！陰陽師",
-      tags: ["陰陽師", "ＶＯＣＡＬＯＩＤ"],
-      owner: "中の",
-      series: NOTHING,
-      description: "レッツゴー！陰陽師",
     });
   });
 });

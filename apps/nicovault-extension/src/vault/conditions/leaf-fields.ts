@@ -2,12 +2,13 @@ import { Array as Arr, Match, Option, Record, pipe } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import { ChoiceField, IconButton } from "#/vault/parts/index.ts";
-import type { Choice } from "#/vault/parts/index.ts";
+import { ChoiceField, IconButton } from "#/vault/controls/index.ts";
+import type { Choice } from "#/vault/controls/index.ts";
+import { DAY_FORMAT, clockText } from "#/vault/shown-values.ts";
 
 import type { Expr } from "./edit-expr.ts";
 import type { Pool } from "./pool.ts";
-import { clockSeconds, clockText, countOf, dayEnd, dayStart, DAY_FORMAT } from "./range-text.ts";
+import { clockSeconds, countOf, dayEnd, dayStart } from "./range-text.ts";
 
 type Leaf<Tag extends Expr["_tag"]> = Extract<Expr, { _tag: Tag }>;
 

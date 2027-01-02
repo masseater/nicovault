@@ -1,7 +1,9 @@
 import { Option } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { clockSeconds, clockText, countOf, dayEnd, dayStart, DAY_FORMAT } from "./range-text.ts";
+import { DAY_FORMAT, clockText } from "#/vault/shown-values.ts";
+
+import { clockSeconds, countOf, dayEnd, dayStart } from "./range-text.ts";
 
 /** @hime5 extension.range-text-test.numbers */
 const NUMBERS = { length: 3605, count: 10_000, nextMillisecond: 1 };

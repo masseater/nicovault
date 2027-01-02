@@ -1,7 +1,7 @@
 import { Effect, Layer, PubSub, Ref, Stream } from "effect";
 
-import { ExtensionArea } from "#/extension-area.ts";
-import { vaultDbLayer } from "#/vault-db.ts";
+import { ExtensionArea } from "#/extension-area/index.ts";
+import { vaultDbLayer } from "#/vault-db/index.ts";
 
 /** @hime5 storage.fresh-vault-fixture.memory-area */
 const memoryArea = Layer.effect(

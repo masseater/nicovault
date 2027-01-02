@@ -43,6 +43,12 @@ export const indexVerdicts = (verdicts: readonly (typeof VerdictRecord.Type)[]):
     ),
   );
 
+export const verdictOf = (
+  verdicts: VerdictIndex,
+  { predicateHash, videoId }: Pick<typeof VerdictRecord.Type, "videoId" | "predicateHash">,
+): Option.Option<typeof DecisionAnswer.Type> =>
+  Option.fromUndefinedOr(verdicts.get(keyOf(videoId, predicateHash)));
+
 const gradeOf = ({ enough, fits }: Readonly<{ fits: boolean; enough: boolean }>): Fit => {
   if (!fits) {
     return "refused";
@@ -142,8 +148,7 @@ const answersTo = ({
     view.semantic,
     Arr.map(({ predicateHash }) =>
       pipe(
-        verdicts.get(keyOf(videoId, predicateHash)),
-        Option.fromUndefinedOr,
+        verdictOf(verdicts, { videoId, predicateHash }),
         Option.map((answer) => ({ predicateHash, answer })),
       ),
     ),

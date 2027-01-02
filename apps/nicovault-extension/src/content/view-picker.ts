@@ -1,6 +1,7 @@
 import { LONGEST_NAME } from "@nicovault/schema";
-import type { ViewChoice } from "@nicovault/schema";
 import { Array as Arr, Number as Num, Option, String as Str, pipe } from "effect";
+
+import type { ViewChoice } from "#/worker-protocol/index.ts";
 
 import { made } from "./make-element.ts";
 

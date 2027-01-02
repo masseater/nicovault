@@ -1,5 +1,6 @@
-import type { PlayingPlace } from "@nicovault/schema";
 import { Array as Arr, Option, pipe } from "effect";
+
+import type { PlayingPlace } from "#/worker-protocol/index.ts";
 
 import { made } from "./make-element.ts";
 

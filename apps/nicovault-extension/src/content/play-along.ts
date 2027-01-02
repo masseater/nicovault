@@ -1,22 +1,14 @@
-import { ContentResponse } from "@nicovault/schema";
-import type { PlayingPlace } from "@nicovault/schema";
 import { Effect, Equal, Option, Stream, pipe } from "effect";
 
-import { sent } from "./change-video.ts";
+import { askPlace, tellWorker } from "#/worker-protocol/index.ts";
+import type { PlayingPlace } from "#/worker-protocol/index.ts";
+
 import { begin, missing, over, started } from "./content-video.ts";
 import { videoIn } from "./find-video.ts";
 import { pageChanges } from "./page-changes.ts";
 import { hidePlaying, showPlaying } from "./play-bar.ts";
 
 type Place = typeof PlayingPlace.Type;
-
-const findPlace = Effect.fn(function* findPlace(videoId: string) {
-  const answer = yield* sent({ _tag: "FindPlace", videoId });
-  if (ContentResponse.guards.Place(answer)) {
-    return answer.place;
-  }
-  return Option.none<Place>();
-});
 
 export const moveTo = (videoId: string): Effect.Effect<void> =>
   Effect.sync(() => {
@@ -32,7 +24,9 @@ const goOn = Effect.fn(function* goOn({ next }: Place) {
 });
 
 const playAlong = Effect.fn(function* playAlong(videoId: string) {
-  const place = yield* findPlace(videoId);
+  const place = yield* askPlace(videoId).pipe(
+    Effect.orElseSucceed((): Option.Option<Place> => Option.none()),
+  );
   if (Option.isNone(place)) {
     hidePlaying();
     return;
@@ -43,11 +37,11 @@ const playAlong = Effect.fn(function* playAlong(videoId: string) {
 
 const noteStarted = Effect.fn(function* noteStarted(videoId: string) {
   yield* started;
-  yield* sent({ _tag: "NotePlay", videoId });
+  yield* tellWorker({ _tag: "NotePlay", videoId });
 }, Effect.exit);
 
 /** @hime5 extension.play-along.stop-playing */
-export const stopPlaying = sent({ _tag: "StopPlaying" }).pipe(
+export const stopPlaying = tellWorker({ _tag: "StopPlaying" }).pipe(
   Effect.map(() => hidePlaying()),
   Effect.asVoid,
 );

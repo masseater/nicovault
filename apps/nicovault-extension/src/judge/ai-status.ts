@@ -1,4 +1,4 @@
-import { ExtensionArea, aiConfigsOf } from "@nicovault/storage";
+import { watchAiConfig } from "@nicovault/storage/ai-config";
 import { Effect, Option, Queue, Schema, Stream, pipe } from "effect";
 
 import { PermissionGate } from "./permission-gate.ts";
@@ -35,9 +35,7 @@ const permissionChanges = Stream.callback<string>((queue) =>
 
 /** @hime5 extension.ai-status.ai-statuses */
 export const aiStatuses = pipe(
-  ExtensionArea,
-  Effect.map(aiConfigsOf),
-  Stream.unwrap,
+  Stream.unwrap(watchAiConfig),
   Stream.zipLatest(permissionChanges),
   Stream.mapEffect(
     Effect.fn(function* status([config]) {

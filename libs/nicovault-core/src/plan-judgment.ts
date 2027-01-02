@@ -7,8 +7,8 @@ import type {
 } from "@nicovault/schema";
 import { Array as Arr, Number as Num, Option, Record, Schema, pipe } from "effect";
 
+import { toDecisionState } from "./decision-state.ts";
 import type { ViewEntry } from "./evaluate-view.ts";
-import { toDecisionState } from "./normalize.ts";
 
 /** @hime5 core.plan-judgment.questions-per-request */
 const QUESTIONS_PER_REQUEST = 64;

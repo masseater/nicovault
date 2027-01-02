@@ -1,5 +1,6 @@
 import type { ApprovalTicket } from "@nicovault/schema";
-import { readAiConfig, saveVerdicts } from "@nicovault/storage";
+import { saveVerdicts } from "@nicovault/storage";
+import { readAiConfig } from "@nicovault/storage/ai-config";
 import { Array as Arr, Effect, pipe } from "effect";
 
 import { JudgeFailed } from "./judge-failed.ts";
@@ -17,7 +18,7 @@ export const runApprovedBatch = Effect.fn(function* runApprovedBatch({
     Arr.dedupe,
   );
   yield* allow(providers);
-  const stored = yield* readAiConfig();
+  const stored = yield* readAiConfig;
   const config = yield* Effect.fromOption(stored).pipe(
     Effect.mapError(() => JudgeFailed.make({ reason: "unset" })),
   );

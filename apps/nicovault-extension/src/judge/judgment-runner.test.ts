@@ -3,7 +3,8 @@ import { mintApprovalTicket } from "@nicovault/core";
 import { hashOf } from "@nicovault/core/samples";
 import { ALL_PENDING } from "@nicovault/schema";
 import type { BundledDecisionTask } from "@nicovault/schema";
-import { VaultDb, snapshotsOf, writeAiConfig } from "@nicovault/storage";
+import { watchSnapshots } from "@nicovault/storage";
+import { writeAiConfig } from "@nicovault/storage/ai-config";
 import { Option, Array as Arr, Deferred, Effect, Fiber, Redacted, Ref, Stream, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
@@ -47,8 +48,9 @@ const run = Effect.fn(function* run(tasks: readonly (typeof BundledDecisionTask.
 });
 
 /** @hime5 extension.judgment-runner-test.stored-answers */
-const storedAnswers = VaultDb.pipe(
-  Effect.flatMap((database) => Stream.runHead(snapshotsOf(database))),
+const storedAnswers = watchSnapshots.pipe(
+  Stream.unwrap,
+  Stream.runHead,
   Effect.flatMap(Effect.fromOption),
   Effect.map(({ verdicts }) =>
     pipe(

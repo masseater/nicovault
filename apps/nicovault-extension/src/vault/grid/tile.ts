@@ -2,13 +2,14 @@ import { EXCLUDED } from "@nicovault/schema";
 import type { PredicateSpec } from "@nicovault/schema";
 import { Array as Arr, String as Str, pipe } from "effect";
 
-import { clockText, DAY_FORMAT } from "#/vault/conditions/index.ts";
-import { isManual } from "#/vault/data/index.ts";
-import type { ViewEntry } from "#/vault/data/index.ts";
-import { IconButton } from "#/vault/parts/index.ts";
-import { percent } from "#/vault/semantic/index.ts";
-import type { Content, PageHtml, Showing } from "#/vault/state/index.ts";
-import { ALL_VIDEOS, DRAGGED, PageMessage, evaluable, takenOut } from "#/vault/state/index.ts";
+import { ALL_VIDEOS, evaluable, isManual } from "#/vault/catalog/index.ts";
+import type { ViewEntry } from "#/vault/catalog/index.ts";
+import { IconButton } from "#/vault/controls/index.ts";
+import { DRAGGED, takenOut } from "#/vault/lists/index.ts";
+import { PageMessage } from "#/vault/session/index.ts";
+import type { Content, PageHtml } from "#/vault/session/index.ts";
+import type { Showing } from "#/vault/showing.ts";
+import { DAY_FORMAT, clockText, percent } from "#/vault/shown-values.ts";
 
 type Box = ReturnType<PageHtml["div"]["attr"]>;
 

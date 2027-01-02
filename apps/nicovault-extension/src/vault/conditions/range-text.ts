@@ -3,9 +3,6 @@ import { Array as Arr, Number as Num, Option, String as Str, pipe } from "effect
 /** @hime5 extension.range-text.seconds-per-minute */
 const SECONDS_PER_MINUTE = 60;
 
-/** @hime5 extension.range-text.clock-digits */
-const CLOCK_DIGITS = 2;
-
 /** @hime5 extension.range-text.clock */
 const CLOCK = /^\d+(?::\d{1,2}){0,2}$/u;
 
@@ -14,15 +11,6 @@ const DAY_LENGTH_MS = 86_399_999;
 
 /** @hime5 extension.range-text.zero */
 const ZERO = 0;
-
-/** @hime5 extension.range-text.day-format */
-export const DAY_FORMAT = new Intl.DateTimeFormat("sv-SE");
-
-export const clockText = (seconds: number): string => {
-  const minutes = String(Math.floor(seconds / SECONDS_PER_MINUTE));
-  const rest = pipe(String(seconds % SECONDS_PER_MINUTE), Str.padStart(CLOCK_DIGITS, "0"));
-  return `${minutes}:${rest}`;
-};
 
 export const clockSeconds = (text: string): Option.Option<number> =>
   pipe(

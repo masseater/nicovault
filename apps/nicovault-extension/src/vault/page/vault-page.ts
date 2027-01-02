@@ -1,22 +1,15 @@
-import { Option, Stream } from "effect";
+import { Stream } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Subscription } from "effect/ui";
+import { Subscription } from "effect/ui";
 import { HtmlSubscription } from "effect/ui/html";
 
-import {
-  ChangeVault,
-  ControlImport,
-  ExpireNotice,
-  FollowMylist,
-  RefreshVault,
-  RunJudgment,
-} from "#/vault/commands/index.ts";
-import { importRequests } from "#/vault/data/index.ts";
-import { FIRST_MODEL, PageMessage, checksOf } from "#/vault/state/index.ts";
+import { RefreshVault, importRequests } from "#/vault/importing/index.ts";
+import { ChangeVault } from "#/vault/lists/index.ts";
+import { FIRST_MODEL, PageMessage, VaultPageDef } from "#/vault/session/index.ts";
 
-import { PageFrame } from "./frame/index.ts";
-import { VaultPageDef } from "./page-def.ts";
-import { SHORTCUTS, pageUpdates } from "./updates/index.ts";
+import { PageFrame } from "./page-frame.ts";
+import { pageUpdates } from "./page-updates.ts";
+import { SHORTCUTS } from "./shortcuts.ts";
 
 /**
  * @hime5 nicovault-extension.vault.page.vault-page.vault-page-def
@@ -35,26 +28,7 @@ export const VaultPage = VaultPageDef.make({
     ),
     HtmlSubscription.shortcuts(SHORTCUTS, { preventDefault: true }),
   ],
-  update: {
-    ...pageUpdates,
-    ApprovedJudgment: (step, { mode, tasks, viewId }) =>
-      step
-        .evolve({ checks: Option.some(checksOf(tasks)), problem: "" })
-        .run(RunJudgment.make({ viewId, mode, tasks })),
-    ClickedAbort: (step) =>
-      step.evolve({ checks: Option.none() }).run(Command.interrupt(RunJudgment)),
-    EndedJudgment: (step, { problem }) => step.evolve({ checks: Option.none(), problem }),
-    OpenedDialog: (step, { dialog }) => step.evolve({ dialog: Option.some(dialog) }),
-    ClosedDialog: (step) => step.evolve({ dialog: Option.none() }),
-    SwitchedFollowing: (step, { follows }) => step.run(FollowMylist.make({ follows })),
-    DidWork: (step) => step.model,
-    FailedWork: (step, { text }) =>
-      step
-        .evolve({ notice: Option.some({ text, canUndo: false }) })
-        .run(Command.interrupt(ExpireNotice)),
-    ControlledImport: (step, { request }) =>
-      step.evolve({ dialog: Option.none() }).run(ControlImport.make({ request })),
-  },
+  update: pageUpdates,
   view: (html, model) =>
     AsyncResult.match(html.queries.vault, {
       onInitial: () => html.div.class("page"),

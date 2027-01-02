@@ -2,7 +2,7 @@
   "name": "@nicovault/schema",
   "version": "0.0.0",
   "private": true,
-  "description": "Schemas and constants that every part of NicoVault shares: videos, views, judgments, backups and messages.",
+  "description": "Schemas and constants that every part of NicoVault shares: videos, views, judgments and backups.",
   "type": "module",
   "imports": {
     "#/*": "./src/*"

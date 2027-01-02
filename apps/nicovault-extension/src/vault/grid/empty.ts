@@ -1,9 +1,10 @@
 import { Array as Arr, String as Str } from "effect";
 
-import { isManual } from "#/vault/data/index.ts";
-import { TextButton } from "#/vault/parts/index.ts";
-import type { PageHtml, Showing } from "#/vault/state/index.ts";
-import { ALL_VIDEOS, PageMessage, evaluable } from "#/vault/state/index.ts";
+import { ALL_VIDEOS, evaluable, isManual } from "#/vault/catalog/index.ts";
+import { TextButton } from "#/vault/controls/index.ts";
+import { PageMessage } from "#/vault/session/index.ts";
+import type { PageHtml } from "#/vault/session/index.ts";
+import type { Showing } from "#/vault/showing.ts";
 
 type Box = ReturnType<PageHtml["div"]["attr"]>;
 

@@ -1,5 +1,4 @@
 import type {
-  BundledDecisionTask,
   ListItem,
   Named,
   Series,
@@ -134,21 +133,4 @@ export const recordFromListItem = ({
   thumbnailUrl: thumbnailOf(video.thumbnail ?? {}),
   counts: video.count ?? UNCOUNTED,
   isDeletedOnRemote: status === "deleted" || status === "hidden",
-});
-
-export const toDecisionState = ({
-  cleanDescription,
-  ownerName,
-  seriesTitle,
-  tags,
-  title,
-}: typeof VideoRecord.Type): (typeof BundledDecisionTask.Type)["state"] => ({
-  title,
-  tags: pipe(
-    tags,
-    Arr.map(({ name }) => name),
-  ),
-  owner: ownerName,
-  series: seriesTitle,
-  description: cleanDescription,
 });
