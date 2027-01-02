@@ -32,11 +32,11 @@ jobs:
         with:
           persist-credentials: false
       - id: setup
-        uses: masseater/ecosystems/.github/shared-actions/setup@575f7f896ef7434ac9c5e7df9587c9072ae4504b
+        uses: masseater/ecosystems/.github/shared-actions/setup@c4cae722ced905e04761e8802b0242c9df4c0d46
         with:
           cache: "true"
           toolchain: tools
-      - uses: masseater/ecosystems/.github/shared-actions/verify@575f7f896ef7434ac9c5e7df9587c9072ae4504b
+      - uses: masseater/ecosystems/.github/shared-actions/verify@c4cae722ced905e04761e8802b0242c9df4c0d46
         timeout-minutes: 30
         with:
           full-history: "true"
@@ -44,7 +44,7 @@ jobs:
           shard: "0"
           shards: "1"
       - if: always()
-        uses: masseater/ecosystems/.github/shared-actions/telemetry-files@575f7f896ef7434ac9c5e7df9587c9072ae4504b
+        uses: masseater/ecosystems/.github/shared-actions/telemetry-files@c4cae722ced905e04761e8802b0242c9df4c0d46
         with:
           suffix: ""
 
@@ -54,4 +54,4 @@ jobs:
     permissions:
       actions: read
       contents: read
-    uses: masseater/ecosystems/.github/workflows/finished.yml@575f7f896ef7434ac9c5e7df9587c9072ae4504b
+    uses: masseater/ecosystems/.github/workflows/finished.yml@c4cae722ced905e04761e8802b0242c9df4c0d46
