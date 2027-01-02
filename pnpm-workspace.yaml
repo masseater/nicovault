@@ -13,9 +13,9 @@ catalogMode: prefer
 catalog:
   "@effect/platform-node": 4.2.3
   "@effect/vitest": 4.2.3
-  "@r_masseater/dorvelin": 0.4.1
-  "@r_masseater/msch": 0.227.0
-  "@r_masseater/workers-otel": 0.25.1
+  "@r_masseater/dorvelin": 0.4.2
+  "@r_masseater/msch": 0.230.0
+  "@r_masseater/workers-otel": 0.25.2
   "@types/node": 26.6.12
   "@vitest/browser-playwright": 5.1.2
   axe-core: 4.14.1
