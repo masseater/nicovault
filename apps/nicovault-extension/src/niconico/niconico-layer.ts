@@ -1,11 +1,11 @@
 import { Effect, Layer, Stream } from "effect";
 import type { HttpClient } from "effect/http";
 
+import { clientLayer } from "./client-layer.ts";
 import { fetchLikedAt } from "./fetch-likes.ts";
 import { videosIn } from "./fetch-lists.ts";
 import { fetchVideo } from "./fetch-video.ts";
 import { createMylist, fetchMylists, putInMylist, takeOutOfMylist } from "./mylists.ts";
-import { clientLayer } from "./niconico-client.ts";
 import type { NiconicoFailed } from "./niconico-failed.ts";
 import { Niconico } from "./niconico.ts";
 import type { Listed } from "./niconico.ts";

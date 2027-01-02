@@ -1,8 +1,8 @@
+import { PlacingDecision } from "@nicovault/schema";
 import type { OverrideRecord, ViewDefinition } from "@nicovault/schema";
 import { Array as Arr, Clock, Effect, Random, pipe } from "effect";
 
-import { VaultDb } from "#/vault-db/index.ts";
-
+import { VaultDb } from "./vault-db/index.ts";
 import { inWriteLock } from "./write-lock.ts";
 
 type View = typeof ViewDefinition.Type;
@@ -11,7 +11,7 @@ type View = typeof ViewDefinition.Type;
 export type Placing = Readonly<{
   viewId: string;
   videoIds: readonly string[];
-  decision: (typeof OverrideRecord.Type)["decision"] | "none";
+  decision: typeof PlacingDecision.Type;
 }>;
 
 export const placeVideos = Effect.fn(function* placeVideos({
@@ -21,7 +21,7 @@ export const placeVideos = Effect.fn(function* placeVideos({
 }: Placing) {
   const { commitUndoably, overrides } = yield* VaultDb;
   const updatedAt = yield* Clock.currentTimeMillis;
-  if (decision === "none") {
+  if (decision === PlacingDecision.enums.none) {
     const keys = pipe(
       videoIds,
       Arr.map((videoId) => [viewId, videoId]),

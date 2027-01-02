@@ -1,9 +1,13 @@
 export { VaultBackup } from "./backup-schema.ts";
 export {
+  DateVideoField,
   DeterministicExpr,
   LONGEST_NAME,
+  NumericVideoField,
+  SearchableTextField,
   SemanticBinding,
   ViewDefinition,
+  ViewSortKey,
 } from "./filter-schema.ts";
 export {
   ALL_PENDING,
@@ -14,6 +18,7 @@ export {
   DecisionModelId,
   DecisionQuestion,
   OverrideRecord,
+  PlacingDecision,
   PredicateSpec,
   SAMPLE_FIVE,
   VerdictRecord,

@@ -1,13 +1,13 @@
 import { Option, pipe } from "effect";
 
-import type { Showing } from "#/vault/catalog/index.ts";
-import { VideoGrid } from "#/vault/grid/index.ts";
-import { Home } from "#/vault/home/index.ts";
-import { ListHeader } from "#/vault/lists/index.ts";
-import { RulesPanel } from "#/vault/rules/index.ts";
-import { ResultsHeader } from "#/vault/searching/index.ts";
-import { HOME } from "#/vault/session/index.ts";
-import type { Content, PageHtml, Plays } from "#/vault/session/index.ts";
+import type { Showing } from "./catalog/index.ts";
+import { VideoGrid } from "./grid/index.ts";
+import { Home } from "./home/index.ts";
+import { ListHeader } from "./lists/index.ts";
+import { RulesPanel } from "./rules/index.ts";
+import { ResultsHeader } from "./searching/index.ts";
+import { HOME } from "./session/index.ts";
+import type { Content, PageHtml, Plays } from "./session/index.ts";
 
 /** @hime5 extension.content.no-plays */
 const NO_PLAYS: Plays = { lastAt: {}, openedAt: 0 };

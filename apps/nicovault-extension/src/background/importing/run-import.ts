@@ -12,8 +12,8 @@ import { readDetails } from "./read-details.ts";
 /** @hime5 extension.run-import.nothing-read */
 const NOTHING_READ = 0;
 
-/** @hime5 extension.run-import.first */
-const FIRST = 1;
+/** @hime5 extension.run-import.finished-source */
+const FINISHED_SOURCE = 1;
 
 type Job = typeof ImportJob.Type;
 
@@ -36,7 +36,7 @@ const withTroubles =
 
 const sourceRead = (job: Job): Job => ({
   ...job,
-  sources: pipe(job.sources, Arr.drop(FIRST)),
+  sources: pipe(job.sources, Arr.drop(FINISHED_SOURCE)),
   taken: job.taken + job.reading,
   reading: NOTHING_READ,
 });

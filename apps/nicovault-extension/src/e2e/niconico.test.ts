@@ -3,7 +3,8 @@ import { Effect, Ref } from "effect";
 import { expect } from "vite-plus/test";
 
 import { Extension, act, openVault, shippedExtension } from "./extension.fixture.ts";
-import { openNiconico, pressed, vaultTabs } from "./niconico.fixture.ts";
+import { openNiconico, vaultTabs } from "./niconico.fixture.ts";
+import { pressed } from "./pressed.fixture.ts";
 import { choose, matchedCount, settle, shown, steps } from "./vault-page.fixture.ts";
 
 /** @hime5 extension.e2e.niconico.mylist */

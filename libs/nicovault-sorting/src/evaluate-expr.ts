@@ -43,8 +43,10 @@ const within = ({ from, to }: Range): Predicate.Predicate<number> =>
     maximum: to ?? Number.POSITIVE_INFINITY,
   });
 
+type TagMode = Extract<typeof DeterministicExpr.Type, { _tag: "Tag" }>["mode"];
+
 const tagText =
-  (mode: "exact" | "prefix", wanted: string): Predicate.Predicate<string> =>
+  (mode: TagMode, wanted: string): Predicate.Predicate<string> =>
   (tag) =>
     tag === wanted || (mode === "prefix" && Str.startsWith(wanted)(tag));
 

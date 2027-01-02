@@ -1,7 +1,7 @@
 import type { VaultSnapshot } from "@nicovault/schema";
 import { Array as Arr, Effect, Stream, Struct, pipe } from "effect";
 
-import { VaultDb } from "#/vault-db/index.ts";
+import { VaultDb } from "./vault-db/index.ts";
 
 /** @hime5 storage.snapshot.reads */
 const reads = VaultDb.pipe(
@@ -17,8 +17,8 @@ const reads = VaultDb.pipe(
 /** @hime5 storage.snapshot.at-once */
 const AT_ONCE = { concurrency: "unbounded" } as const;
 
-/** @hime5 storage.snapshot.empty */
-const EMPTY: typeof VaultSnapshot.Type = {
+/** @hime5 storage.snapshot.unsaved-vault */
+const UNSAVED_VAULT: typeof VaultSnapshot.Type = {
   videos: [],
   predicates: [],
   views: [],
@@ -37,7 +37,7 @@ export const watchSnapshots = Effect.all([VaultDb, reads], AT_ONCE).pipe(
     mutations.pipe(
       Stream.chunks,
       Stream.mapAccumEffect(
-        () => EMPTY,
+        () => UNSAVED_VAULT,
         Effect.fn(function* reload(known, scopes) {
           const changed = pipe(scopes, Arr.flatten, Arr.dedupe);
           const found = yield* Effect.all(pipe(tables, Struct.pick(changed)), AT_ONCE);

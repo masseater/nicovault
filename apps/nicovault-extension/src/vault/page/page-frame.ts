@@ -1,13 +1,12 @@
 import { AsyncResult } from "effect/reactivity";
 
-import { showing } from "#/vault/catalog/index.ts";
-import type { Showing } from "#/vault/catalog/index.ts";
-import { FolderBanner } from "#/vault/folder/index.ts";
-import { TopBar } from "#/vault/searching/index.ts";
-import { VaultPageDef } from "#/vault/session/index.ts";
-
+import { showing } from "./catalog/index.ts";
+import type { Showing } from "./catalog/index.ts";
+import { FolderBanner } from "./folder/index.ts";
 import { Overlays } from "./overlays.ts";
 import { PageContent } from "./page-content.ts";
+import { TopBar } from "./searching/index.ts";
+import { VaultPageDef } from "./session/index.ts";
 import { Sidebar } from "./sidebar.ts";
 
 /** @stability experimental */

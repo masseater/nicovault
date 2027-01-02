@@ -2,7 +2,12 @@ import { storedValue } from "@nicovault/storage/extension-area";
 import { Schema } from "effect";
 
 /** @hime5 extension.folder-state.trouble */
-export const Trouble = Schema.Literals(["lapsed", "missing", "foreign", "unwritable"]);
+export const Trouble = Schema.Enum({
+  lapsed: "lapsed",
+  missing: "missing",
+  foreign: "foreign",
+  unwritable: "unwritable",
+});
 
 /** @hime5 extension.folder-state.folder-state */
 export const FolderState = Schema.Struct({

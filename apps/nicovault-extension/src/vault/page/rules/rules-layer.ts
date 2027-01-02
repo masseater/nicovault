@@ -1,0 +1,10 @@
+import { Layer } from "effect";
+
+import { runJudgmentLayer } from "./judging/index.ts";
+import { changePredicateLayer } from "./predicates/index.ts";
+
+/**
+ * @hime5 extension.rules-layer.rules-layer
+ * @stability experimental
+ */
+export const rulesLayer = Layer.mergeAll(changePredicateLayer, runJudgmentLayer);

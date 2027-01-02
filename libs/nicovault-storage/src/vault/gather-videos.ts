@@ -3,8 +3,7 @@ import type { ViewDefinition } from "@nicovault/schema";
 import { blankView } from "@nicovault/sorting";
 import { Array as Arr, Clock, Effect, Option, String as Str, pipe } from "effect";
 
-import { VaultDb } from "#/vault-db/index.ts";
-
+import { VaultDb } from "./vault-db/index.ts";
 import { newViewId, pinned } from "./views.ts";
 import { inWriteLock } from "./write-lock.ts";
 

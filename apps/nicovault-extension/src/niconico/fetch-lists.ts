@@ -5,17 +5,17 @@ import { readLiked } from "./fetch-likes.ts";
 import type { NiconicoFailed } from "./niconico-failed.ts";
 import type { Listed } from "./niconico.ts";
 import { recordFromListItem } from "./normalize.ts";
-import { ListItem } from "./payload.ts";
+import { SourceItem } from "./payload.ts";
 import { SourceList } from "./source-list.ts";
 import { pageOf } from "./source-pages.ts";
 
 /** @hime5 extension.fetch-lists.first-page */
 const FIRST_PAGE = 1;
 
-/** @hime5 extension.fetch-lists.next */
-const NEXT = 1;
+/** @hime5 extension.fetch-lists.page-step */
+const PAGE_STEP = 1;
 
-const decodeItem = Schema.decodeUnknownResult(ListItem);
+const decodeItem = Schema.decodeUnknownResult(SourceItem);
 
 const readerOf = (source: typeof SourceList.Type): typeof readLiked => {
   if (SourceList.guards.Likes(source)) {
@@ -52,7 +52,7 @@ export const videosIn = (
         Arr.map(({ message }) => message),
       );
       const following = pipe(
-        Option.some(page + NEXT),
+        Option.some(page + PAGE_STEP),
         Option.filter(() => hasNext),
       );
       return [[{ videos, troubles: [...unreadText(unread), ...cut] }], following] as const;

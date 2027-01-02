@@ -1,10 +1,10 @@
-import type { Showing } from "#/vault/catalog/index.ts";
-import { Icon } from "#/vault/controls/index.ts";
-import type { IconName } from "#/vault/controls/index.ts";
-import { ImportPanel } from "#/vault/importing/index.ts";
-import { ListLinks } from "#/vault/lists/index.ts";
-import { PageMessage, VaultPageDef } from "#/vault/session/index.ts";
-import type { Content, PageHtml } from "#/vault/session/index.ts";
+import type { Showing } from "./catalog/index.ts";
+import { Icon } from "./controls/index.ts";
+import type { IconName } from "./controls/index.ts";
+import { ImportPanel } from "./importing/index.ts";
+import { ListLinks } from "./lists/index.ts";
+import { DialogName, PageMessage, VaultPageDef } from "./session/index.ts";
+import type { Content, PageHtml } from "./session/index.ts";
 
 const SideAction = (
   html: PageHtml,
@@ -22,12 +22,12 @@ export const Sidebar = VaultPageDef.fragment((html, showed: Showing) => {
   const openImport = SideAction(
     html,
     { icon: "importList", label: "マイリストを取り込む" },
-    PageMessage.OpenedDialog({ dialog: "import" }),
+    PageMessage.OpenedDialog({ dialog: DialogName.enums.import }),
   );
   const openOptions = SideAction(
     html,
     { icon: "gear", label: "設定" },
-    PageMessage.OpenedDialog({ dialog: "options" }),
+    PageMessage.OpenedDialog({ dialog: DialogName.enums.options }),
   );
   const panel = ImportPanel(html, showed.snapshot);
   return html.nav

@@ -57,8 +57,8 @@ export const WatchPayload = Schema.Struct({
   genre: Genre.pipe(Schema.NullOr, Schema.optional),
 });
 
-/** @hime5 core.normalize.list-item */
-export const ListItem = Schema.Struct({
+/** @hime5 core.normalize.source-item */
+export const SourceItem = Schema.Struct({
   watchId: VideoId,
   addedAt: MissingText,
   status: MissingText,

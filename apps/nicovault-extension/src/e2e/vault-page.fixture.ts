@@ -6,8 +6,8 @@ import type { Locator, Page } from "playwright";
 
 import { act, openVault } from "./extension.fixture.ts";
 
-/** @hime5 extension.e2e.first */
-const FIRST = 1;
+/** @hime5 extension.e2e.lowest-id */
+const LOWEST_ID = 1;
 
 /** @hime5 extension.e2e.pool-size */
 const POOL_SIZE = 20;
@@ -33,7 +33,7 @@ const POOL = {
   verdicts: [],
   overrides: [],
   videos: pipe(
-    Arr.range(FIRST, POOL_SIZE),
+    Arr.range(LOWEST_ID, POOL_SIZE),
     Arr.map((number) =>
       sampleVideo({
         videoId: `sm${String(number)}`,

@@ -1,6 +1,6 @@
 import { Effect, Stream } from "effect";
 
-import { createView, openImport, openVault, putInView } from "./change-video.ts";
+import { createView, openImport, openVault, putInView } from "./ask-worker.ts";
 import { Press, pagePresses } from "./page-presses.ts";
 import { moveTo, stopPlaying } from "./play-along.ts";
 import { toggled } from "./shown-marks.ts";

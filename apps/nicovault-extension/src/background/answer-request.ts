@@ -1,3 +1,4 @@
+import { PlacingDecision } from "@nicovault/schema";
 import { Vault } from "@nicovault/storage";
 import { Effect } from "effect";
 
@@ -43,7 +44,7 @@ const putInView = Effect.fn(function* putInView({
   viewId,
 }: typeof PutInView.Type) {
   const { lists } = yield* Vault;
-  const decision = { true: "pin", false: "none" } as const;
+  const decision = { true: PlacingDecision.enums.pin, false: PlacingDecision.enums.none };
   yield* lists
     .place({ viewId, videoIds: [videoId], decision: decision[`${isInside}`] })
     .pipe(Effect.asVoid);

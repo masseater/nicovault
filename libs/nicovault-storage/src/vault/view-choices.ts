@@ -1,14 +1,14 @@
+import { PlacingDecision } from "@nicovault/schema";
 import type { ViewDefinition } from "@nicovault/schema";
 import { Array as Arr, Effect, Order, pipe } from "effect";
 
-import { VaultDb } from "#/vault-db/index.ts";
+import { VaultDb } from "./vault-db/index.ts";
 
 type View = typeof ViewDefinition.Type;
 
 /** @hime5 storage.view-choices.never */
 const NEVER = 0;
 
-/** @hime5 storage.view-choices.in-order */
 const inOrder = Order.mapInput(Order.Number, ({ order }: Pick<View, "order">) => order);
 
 export const viewChoicesFor = Effect.fn(function* viewChoicesFor(videoId: string) {
@@ -20,7 +20,9 @@ export const viewChoicesFor = Effect.fn(function* viewChoicesFor(videoId: string
   const inside = new Set(
     pipe(
       overrides,
-      Arr.filter((known) => known.videoId === videoId && known.decision === "pin"),
+      Arr.filter(
+        (known) => known.videoId === videoId && known.decision === PlacingDecision.enums.pin,
+      ),
       Arr.map(({ viewId }) => viewId),
     ),
   );

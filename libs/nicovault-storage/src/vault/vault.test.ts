@@ -10,10 +10,10 @@ import { Array as Arr, Effect, Scheduler, Schema, Stream, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
 import { watchSavedIds } from "#/saved-ids/index.ts";
-import { VaultDb } from "#/vault-db/index.ts";
 
 import { freshVault } from "./fresh-vault.fixture.ts";
 import { Vault } from "./index.ts";
+import { VaultDb } from "./vault-db/index.ts";
 
 /** @hime5 storage.vault-test.once */
 const ONCE = 1;

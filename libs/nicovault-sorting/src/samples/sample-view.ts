@@ -1,3 +1,4 @@
+import { DecisionModelId, ViewSortKey } from "@nicovault/schema";
 import type {
   DecisionAnswer,
   PredicateSpec,
@@ -20,7 +21,7 @@ export const sampleView = (
   order: 0,
   deterministic: { _tag: "All", items: [] },
   semantic: [],
-  sortKey: "savedAtDesc",
+  sortKey: ViewSortKey.enums.savedAtDesc,
   updatedAt: 0,
   ...changes,
 });
@@ -37,7 +38,7 @@ export const samplePredicate = (
 ): typeof PredicateSpec.Type => ({
   predicateHash: hashOf("a"),
   label: "BGM",
-  modelId: "clef-flash",
+  modelId: DecisionModelId.enums.clefFlash,
   question: { type: "noul", instructions: "Is this video good background music for work?" },
   createdAt: 0,
   ...changes,
@@ -53,7 +54,7 @@ export const verdictsOf = (
     Arr.map(([predicateHash, answer]) => ({
       videoId,
       predicateHash,
-      modelId: "clef-flash",
+      modelId: DecisionModelId.enums.clefFlash,
       evaluatedAt: 0,
       answer,
     })),

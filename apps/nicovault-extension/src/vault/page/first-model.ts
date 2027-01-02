@@ -1,8 +1,8 @@
 import { MATCHED } from "@nicovault/schema";
 import { Option } from "effect";
 
-import { HOME } from "#/vault/session/index.ts";
-import type { PageModel } from "#/vault/session/index.ts";
+import { HOME } from "./session/index.ts";
+import type { PageModel } from "./session/index.ts";
 
 /** @hime5 extension.page-model.first-width */
 const FIRST_WIDTH = 960;

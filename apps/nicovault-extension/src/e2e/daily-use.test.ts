@@ -13,7 +13,8 @@ import {
   saved,
   writesFrom,
 } from "./niconico-answers.fixture.ts";
-import { hiddenItem, listItem, openNiconico, pressed, servedNiconico } from "./niconico.fixture.ts";
+import { hiddenItem, listItem, openNiconico, servedNiconico } from "./niconico.fixture.ts";
+import { pressed } from "./pressed.fixture.ts";
 import {
   VIEW_NAME,
   choose,

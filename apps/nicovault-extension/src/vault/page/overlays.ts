@@ -1,9 +1,8 @@
-import type { Showing } from "#/vault/catalog/index.ts";
-import { AddToView, SelectionBar } from "#/vault/lists/index.ts";
-import { NoticeToast } from "#/vault/notices/index.ts";
-import { VaultPageDef } from "#/vault/session/index.ts";
-
+import type { Showing } from "./catalog/index.ts";
+import { AddToView, SelectionBar } from "./lists/index.ts";
+import { NoticeToast } from "./notices/index.ts";
 import { PageDialogs } from "./page-dialogs.ts";
+import { VaultPageDef } from "./session/index.ts";
 
 /** @stability experimental */
 export const Overlays = VaultPageDef.fragment((html, showed: Showing) => {

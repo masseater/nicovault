@@ -1,15 +1,14 @@
 import { Effect, Layer } from "effect";
 
-import { vaultDbLayer } from "#/vault-db/index.ts";
-
 import { backupIn } from "./backup-in.ts";
 import { binding } from "./binding.ts";
-import { judgmentsIn } from "./judgments-in.ts";
+import { judgmentsIn } from "./judgments/index.ts";
 import { listsIn } from "./lists-in.ts";
 import { settlingViews } from "./settling-views.ts";
+import { vaultDbLayer } from "./vault-db/index.ts";
 import { Vault } from "./vault.ts";
-import { videosIn } from "./videos-in.ts";
-import { watchingIn } from "./watching-in.ts";
+import { videosIn } from "./videos/index.ts";
+import { watchingIn } from "./watching/index.ts";
 
 /** @hime5 storage.vault.opened */
 const opened = Effect.gen(function* opened() {

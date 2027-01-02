@@ -1,14 +1,14 @@
 import { Option } from "effect";
 
-import { folderUpdates } from "#/vault/folder/index.ts";
-import { gridUpdates } from "#/vault/grid/index.ts";
-import { homeUpdates } from "#/vault/home/index.ts";
-import { listUpdates } from "#/vault/lists/index.ts";
-import { noticeUpdates } from "#/vault/notices/index.ts";
-import { playUpdates } from "#/vault/playing/index.ts";
-import { rulesUpdates } from "#/vault/rules/index.ts";
-import { searchUpdates } from "#/vault/searching/index.ts";
-import { VaultPageDef } from "#/vault/session/index.ts";
+import { folderUpdates } from "./folder/index.ts";
+import { gridUpdates } from "./grid/index.ts";
+import { homeUpdates } from "./home/index.ts";
+import { listUpdates } from "./lists/index.ts";
+import { noticeUpdates } from "./notices/index.ts";
+import { playUpdates } from "./playing/index.ts";
+import { rulesUpdates } from "./rules/index.ts";
+import { searchUpdates } from "./searching/index.ts";
+import { VaultPageDef } from "./session/index.ts";
 
 /**
  * @hime5 extension.page-updates.page-updates

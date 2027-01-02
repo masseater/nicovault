@@ -3,10 +3,10 @@ import { foldText } from "@nicovault/sorting";
 import { Array as Arr, DateTime, Option, flow, pipe } from "effect";
 
 import { cleanDescriptionOf } from "./clean-text.ts";
-import type { ListItem, Named, Series, Thumbnail, WatchPayload } from "./payload.ts";
+import type { SourceItem, Named, Series, Thumbnail, WatchPayload } from "./payload.ts";
 
-/** @hime5 sorting.normalize.none */
-const NONE = 0;
+/** @hime5 sorting.normalize.unknown-duration */
+const UNKNOWN_DURATION = 0;
 
 /** @hime5 sorting.normalize.first-epoch */
 const FIRST_EPOCH = 0;
@@ -108,7 +108,7 @@ export const recordFromWatch = ({
 export const recordFromListItem = ({
   at,
   item: { addedAt, status, video, watchId },
-}: Readonly<{ item: typeof ListItem.Type; at: number }>): typeof VideoRecord.Type => ({
+}: Readonly<{ item: typeof SourceItem.Type; at: number }>): typeof VideoRecord.Type => ({
   videoId: watchId,
   savedAt: pipe(
     epochOf(addedAt),
@@ -123,7 +123,7 @@ export const recordFromListItem = ({
   ...ownerOf(video.owner),
   ...seriesOf(Option.none()),
   genreKey: Option.getOrNull(Option.none()),
-  durationSec: video.duration ?? NONE,
+  durationSec: video.duration ?? UNKNOWN_DURATION,
   registeredAt: dateOf(video.registeredAt, at),
   thumbnailUrl: thumbnailOf(video.thumbnail ?? {}),
   counts: video.count ?? UNCOUNTED,

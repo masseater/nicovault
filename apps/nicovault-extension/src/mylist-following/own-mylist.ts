@@ -10,8 +10,8 @@ const NAME = "NicoVault";
 /** @hime5 extension.own-mylist.own-name */
 const OWN_NAME = /^NicoVault(?: \d+)?$/u;
 
-/** @hime5 extension.own-mylist.next */
-const NEXT = 1;
+/** @hime5 extension.own-mylist.added-mylist */
+const ADDED_MYLIST = 1;
 
 type Mylist = typeof SourceList.cases.Mylist.Type;
 
@@ -40,7 +40,7 @@ const ownMylists = Effect.fn(function* ownMylists() {
 const nameAfter = (known: readonly Mylist[]): string =>
   Arr.match(known, {
     onEmpty: () => NAME,
-    onNonEmpty: ({ length }) => `${NAME} ${String(length + NEXT)}`,
+    onNonEmpty: ({ length }) => `${NAME} ${String(length + ADDED_MYLIST)}`,
   });
 
 const putInNew = Effect.fn(function* putInNew(known: readonly Mylist[], videoId: string) {

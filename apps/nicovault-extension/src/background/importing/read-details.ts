@@ -18,8 +18,11 @@ const PAUSE = "250 millis";
 /** @hime5 extension.read-details.batch */
 const BATCH = 40;
 
-/** @hime5 extension.read-details.one */
-const ONE = 1;
+/** @hime5 extension.read-details.unread-video */
+const UNREAD_VIDEO = 1;
+
+/** @hime5 extension.read-details.read-video */
+const READ_VIDEO = 1;
 
 /** @hime5 extension.read-details.details */
 type Details = Readonly<{
@@ -44,7 +47,7 @@ const detailsOf = Effect.fn(function* detailsOf(videoId: string) {
     Effect.catchTag("VideoGone", () => Effect.succeed<Details>({ ...NOTHING, gone: [videoId] })),
     Effect.catchIf(
       ({ isHeld }) => !isHeld,
-      () => Effect.succeed<Details>({ ...NOTHING, unread: ONE }),
+      () => Effect.succeed<Details>({ ...NOTHING, unread: UNREAD_VIDEO }),
     ),
     Effect.mapError(() => ImportHeld.make({})),
   );
@@ -65,7 +68,7 @@ const secondsFor = (left: number, done: number, elapsed: number): number =>
 const counted =
   (unread: number, { elapsed, total }: Readonly<{ elapsed: number; total: number }>) =>
   (job: Job): Job => {
-    const detailsLeft = job.detailsLeft - ONE;
+    const detailsLeft = job.detailsLeft - READ_VIDEO;
     return {
       ...job,
       detailsLeft,
