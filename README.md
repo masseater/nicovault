@@ -23,14 +23,12 @@
 
 ## 入れ方
 
-[Vite+](https://viteplus.dev) を入れて、次を実行する。
+1. [最新の Release](https://github.com/masseater/nicovault/releases/latest) から zip をダウンロードして展開する。
+2. `chrome://extensions` でデベロッパーモードを入れ、「パッケージ化されていない拡張機能を読み込む」で展開したフォルダーを選ぶ。
 
-```sh
-vp install
-vp run -r build
-```
+更新するときは、同じフォルダーに上書きで展開し、`chrome://extensions` とニコニコのタブを再読み込みする。保存した動画は残る。
 
-読み込むフォルダーと配布用の zip は、拡張機能の README.md に書いてある。
+ソースから作る手順は、[拡張機能の README.md](apps/nicovault-extension/README.md) に書いてある。
 
 ## ライセンス
 

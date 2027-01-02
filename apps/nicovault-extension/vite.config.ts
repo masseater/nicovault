@@ -3,6 +3,7 @@ import { lockedCache } from "@r_masseater/msch/locked-inputs";
 import { lapse } from "@r_masseater/workers-otel/lapse";
 import { defineConfig, mergeConfig } from "vite-plus";
 
+import { MANIFEST } from "./src/manifest.ts";
 import { extensionFiles } from "./src/packaging/index.ts";
 
 export default defineConfig({
@@ -10,6 +11,11 @@ export default defineConfig({
     tasks: {
       build: { command: "vp build", cache: lockedCache() },
       test: { command: "vp test run", cache: lockedCache() },
+      release: {
+        command: `gh release create v${MANIFEST.version} dist/nicovault-extension.zip --title "NicoVault ${MANIFEST.version}" --generate-notes`,
+        dependsOn: ["build"],
+        cache: false,
+      },
     },
   },
   plugins: [lapse(), extensionFiles()],

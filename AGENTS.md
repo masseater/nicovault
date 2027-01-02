@@ -12,7 +12,8 @@ The base stack is TypeScript 7, Effect 4, Effect UI and Vite+.
 
 ## Commands
 
-- `vp run -r build` writes the unpacked extension, which Chromium loads with "Load unpacked", and the zip file to hand out.
+- `vp run -r build` writes the unpacked extension, which Chromium loads with "Load unpacked", and the zip file of a release.
+- `gh workflow run release-extension.yml` builds the zip from main and puts it on a GitHub Release. Run it only when the owner asks for a release.
 - `vp run verify` runs every check in this repository except the tests. The pre-push hook and the stop hook run it.
 - `vp run ci` runs verify and every test. The `verify` workflow runs it on each push to main; tests do not run before a push.
 - To run one test, run `vp test run <file>` in that package's directory.

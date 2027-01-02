@@ -11,3 +11,4 @@ This workspace is the browser extension: the content script for Niconico, the se
 - Scripts talk to the service worker only through `tellWorker`, `askViews` and `askPlace` of `src/worker-protocol/`.
 - A feature of the vault page exports its parts, its updates and its layer, one of each. A dialog or a panel with its own messages and queries is a component that reports through its events. `src/vault/page/` puts the features together, and no feature imports `src/vault/page/`.
 - `src/vault/session/` holds the model, the messages and the queries that several features share. Do not import a feature there.
+- A GitHub Release takes its name from `version` in `src/manifest.ts`. Raise the version in the change that a release will hold.
