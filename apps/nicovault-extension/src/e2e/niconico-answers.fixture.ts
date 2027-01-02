@@ -72,7 +72,7 @@ export const answering = (
     json: unknown;
     times?: number | undefined;
   }>,
-): Effect.Effect<unknown> =>
+): Effect.Effect<void> =>
   act(() =>
     page
       .context()
@@ -83,4 +83,4 @@ export const answering = (
           Option.match({ onNone: () => ({}), onSome: (most) => ({ times: most }) }),
         ),
       ),
-  );
+  ).pipe(Effect.asVoid);

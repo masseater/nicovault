@@ -31,12 +31,12 @@ const hooked = Effect.gen(function* hooked() {
     Stream.runForEach(
       Effect.fn(function* draw() {
         const marks = yield* SubscriptionRef.get(shown);
-        placeButtons(marks);
+        placeButtons(globalThis.document, marks);
         yield* Effect.sleep(BETWEEN_DRAWS);
       }),
     ),
   );
-  const waiting = followWaiting.pipe(Effect.ignore);
+  const waiting = followWaiting.pipe(Effect.ignore({ log: "Warn" }));
   const pressed = [markSaved(shown), saveLikes(shown), answerPresses(shown)];
   yield* Effect.all([...pressed, draws, waiting, attendVideos], {
     concurrency: "unbounded",

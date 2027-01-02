@@ -32,12 +32,18 @@ const isPlayingIn =
       Arr.some((videoId) => pipe(url, Str.startsWith(addressOf(videoId)))),
     );
 
-const reusable = Effect.fn(function* reusable() {
-  const known = yield* storedQueue.read;
-  const queue = yield* Effect.fromOption(known);
-  const tab = yield* callChrome(() => chrome.tabs.get(queue.tabId));
-  return yield* Effect.succeed(tab).pipe(Effect.filterOrFail(isPlayingIn(queue)));
-}, Effect.option);
+const reusable = Effect.fn(
+  function* reusable() {
+    const known = yield* storedQueue.read;
+    const queue = yield* Effect.fromOption(known);
+    const tab = yield* callChrome(() => chrome.tabs.get(queue.tabId));
+    return pipe(Option.some(tab), Option.filter(isPlayingIn(queue)));
+  },
+  Effect.catchTags({
+    ChromeFailed: () => Effect.succeedNone,
+    NoSuchElementError: () => Effect.succeedNone,
+  }),
+);
 
 const opened = Effect.fn(function* opened(url: string) {
   const tab = yield* reusable();

@@ -6,21 +6,21 @@ import { made } from "./make-element.ts";
 
 type Place = typeof PlayingPlace.Type;
 
-const found = (): readonly Element[] => [
-  ...globalThis.document.querySelectorAll(".nicovault-playing"),
+const found = (page: Document): readonly Element[] => [
+  ...page.querySelectorAll(".nicovault-playing"),
 ];
 
-export const hidePlaying = (): readonly Element[] =>
+export const hidePlaying = (page: Document): readonly Element[] =>
   pipe(
-    found(),
+    found(page),
     Arr.map((bar) => {
       bar.remove();
       return bar;
     }),
   );
 
-const stepButton = (label: string, videoId: Option.Option<string>): HTMLElement => {
-  const button = made("button", {
+const stepButton = (page: Document, label: string, videoId: Option.Option<string>): HTMLElement => {
+  const button = made(page, "button", {
     type: "button",
     title: label,
     "aria-label": label,
@@ -34,20 +34,21 @@ const stepButton = (label: string, videoId: Option.Option<string>): HTMLElement 
   return button;
 };
 
-const textLine = (text: string): HTMLElement => {
-  const line = made("p", { title: text });
+const textLine = (page: Document, text: string): HTMLElement => {
+  const line = made(page, "p", { title: text });
   line.textContent = text;
   return line;
 };
 
-const previousButton = (previous: Place["previous"]): HTMLElement => {
-  const button = stepButton("前の動画", previous);
+const previousButton = (page: Document, previous: Place["previous"]): HTMLElement => {
+  const button = stepButton(page, "前の動画", previous);
   button.classList.add("nicovault-step-previous");
   return button;
 };
 
-const nextButton = (next: Place["next"]): HTMLElement => {
+const nextButton = (page: Document, next: Place["next"]): HTMLElement => {
   const button = stepButton(
+    page,
     "次の動画",
     pipe(
       next,
@@ -58,8 +59,8 @@ const nextButton = (next: Place["next"]): HTMLElement => {
   return button;
 };
 
-const stopButton = (): HTMLElement => {
-  const button = made("button", {
+const stopButton = (page: Document): HTMLElement => {
+  const button = made(page, "button", {
     type: "button",
     title: "続けて再生をやめる",
     "aria-label": "続けて再生をやめる",
@@ -68,26 +69,31 @@ const stopButton = (): HTMLElement => {
   return button;
 };
 
-const textBox = ({ name, next, place, total }: Place): HTMLElement => {
+const textBox = (page: Document, { name, next, place, total }: Place): HTMLElement => {
   const following = pipe(
     next,
     Option.match({ onNone: () => "これが最後の動画です", onSome: ({ title }) => `次 ${title}` }),
   );
-  const heading = textLine(`${name} ${place.toLocaleString()} / ${total.toLocaleString()}`);
+  const heading = textLine(page, `${name} ${place.toLocaleString()} / ${total.toLocaleString()}`);
   heading.className = "nicovault-playing-name";
-  const text = made("div", {});
+  const text = made(page, "div", {});
   text.className = "nicovault-playing-text";
-  text.append(heading, textLine(following));
+  text.append(heading, textLine(page, following));
   return text;
 };
 
 /** @stability unstable */
-export const showPlaying = (playing: Place): HTMLElement => {
+export const showPlaying = (page: Document, playing: Place): HTMLElement => {
   const { next, previous } = playing;
-  hidePlaying();
-  const bar = made("section", { "aria-label": "続けて再生" });
+  hidePlaying(page);
+  const bar = made(page, "section", { "aria-label": "続けて再生" });
   bar.className = "nicovault-playing";
-  bar.append(previousButton(previous), textBox(playing), nextButton(next), stopButton());
-  globalThis.document.body.append(bar);
+  bar.append(
+    previousButton(page, previous),
+    textBox(page, playing),
+    nextButton(page, next),
+    stopButton(page),
+  );
+  page.body.append(bar);
   return bar;
 };

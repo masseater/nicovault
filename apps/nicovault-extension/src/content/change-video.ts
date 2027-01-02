@@ -43,37 +43,37 @@ export const changeVideo = Effect.fn(function* changeVideo(videoId: string, wasS
   );
   return pipe(
     trouble,
-    Option.map((text) => showTrouble(videoId, text)),
+    Option.map((text) => showTrouble(globalThis.document, videoId, text)),
     Option.isNone,
   );
 });
 
 const offerViews = Effect.fn(function* offerViews(videoId: string) {
   const views = yield* askViews({ _tag: "ListViews", videoId });
-  showViews(videoId, views);
+  showViews(globalThis.document, videoId, views);
 }, Effect.exit);
 
 /** @stability experimental */
 export const followChange = Effect.fn(function* followChange(videoId: string, isSaved: boolean) {
-  hideViews();
+  hideViews(globalThis.document);
   if (isSaved) {
     yield* offerViews(videoId);
   }
   const trouble = yield* followSave(videoId, isSaved);
   return pipe(
     trouble,
-    Option.map((text) => showTrouble(videoId, text)),
+    Option.map((text) => showTrouble(globalThis.document, videoId, text)),
   );
 });
 
 export const putInView = Effect.fn(function* putInView(picked: Picked) {
   yield* tellWorker({ _tag: "PutInView", ...picked });
-  markPicked(picked);
+  markPicked(globalThis.document, picked);
 });
 
 export const createView = Effect.fn(function* createView(videoId: string, name: string) {
   const views = yield* askViews({ _tag: "CreateView", name, videoId });
-  showViews(videoId, views);
+  showViews(globalThis.document, videoId, views);
 });
 
 /** @stability experimental */

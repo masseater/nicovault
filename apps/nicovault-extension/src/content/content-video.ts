@@ -80,7 +80,7 @@ export const begin = ready.pipe(
   Effect.flatMap((video) =>
     Effect.tryPromise({ try: () => video.play(), catch: () => "blocked" as const }),
   ),
-  Effect.ignore,
+  Effect.ignore({ log: "Debug" }),
 );
 
 /** @hime5 extension.content-video.missing */

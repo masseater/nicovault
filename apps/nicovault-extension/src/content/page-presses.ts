@@ -108,9 +108,11 @@ const toggledBy = ({ type }: Event, videoId: string): Option.Option<typeof Press
 
 const nativePress = (event: Event): Option.Option<typeof Press.Type> =>
   pipe(
-    Option.all([within(event, MYLIST), videoIn(globalThis.location.href)]),
+    within(event, MYLIST),
     Option.filter(() => !isShifted(event) && !isIgnoredKey(event)),
-    Option.flatMap(([item, videoId]) => {
+    Option.bindTo("item"),
+    Option.bind("videoId", ({ item }) => videoIn(item.ownerDocument.location.href)),
+    Option.flatMap(({ item, videoId }) => {
       event.stopImmediatePropagation();
       event.preventDefault();
       const press = toggledBy(event, videoId);

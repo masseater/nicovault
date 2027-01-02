@@ -25,11 +25,11 @@ export const IMPORT = "nicovault-import";
 /** @hime5 extension.place-buttons.mylist-menu */
 const MYLIST_MENU = '[class*="MylistSide"] li';
 
-const found = (selector: string): Option.Option<HTMLElement> =>
-  Option.fromNullOr(globalThis.document.querySelector<HTMLElement>(selector));
+const found = (page: Document, selector: string): Option.Option<HTMLElement> =>
+  Option.fromNullOr(page.querySelector<HTMLElement>(selector));
 
-const all = (selector: string): readonly HTMLElement[] => [
-  ...globalThis.document.querySelectorAll<HTMLElement>(selector),
+const all = (page: Document, selector: string): readonly HTMLElement[] => [
+  ...page.querySelectorAll<HTMLElement>(selector),
 ];
 
 const without = (element: HTMLElement): HTMLElement => {
@@ -57,15 +57,15 @@ const settled = ({
   return pipe(wanted, Option.flatMap(put));
 };
 
-const onWatchPage = (): Option.Option<HTMLElement> =>
+const onWatchPage = (page: Document): Option.Option<HTMLElement> =>
   settled({
-    placed: found(".nicovault-watch"),
-    wanted: videoIn(globalThis.location.href),
+    placed: found(page, ".nicovault-watch"),
+    wanted: videoIn(page.location.href),
     put: (videoId) =>
       pipe(
-        found(FOLLOW),
+        found(page, FOLLOW),
         Option.map((follow) => {
-          const button = vaultButton(videoId);
+          const button = vaultButton(page, videoId);
           button.classList.add("nicovault-watch");
           follow.before(button);
           return button;
@@ -82,7 +82,7 @@ const onCard = (card: HTMLElement): Option.Option<HTMLElement> =>
         Option.fromNullOr(card.querySelector(PICTURE)),
         Option.flatMap(({ parentElement }) => Option.fromNullOr(parentElement)),
         Option.map((holder) => {
-          const button = vaultButton(videoId);
+          const button = vaultButton(card.ownerDocument, videoId);
           button.classList.add("nicovault-card");
           holder.append(button);
           return button;
@@ -90,9 +90,9 @@ const onCard = (card: HTMLElement): Option.Option<HTMLElement> =>
       ),
   });
 
-const onCards = (): readonly Option.Option<HTMLElement>[] => {
-  if (isListPage(globalThis.location.href)) {
-    return pipe(all(CARD), Arr.map(onCard));
+const onCards = (page: Document): readonly Option.Option<HTMLElement>[] => {
+  if (isListPage(page.location.href)) {
+    return pipe(all(page, CARD), Arr.map(onCard));
   }
   return [];
 };
@@ -108,13 +108,13 @@ const endOf = (row: Element): Option.Option<Element> =>
     }),
   );
 
-const inHeader = (): Option.Option<HTMLElement> =>
+const inHeader = (page: Document): Option.Option<HTMLElement> =>
   pipe(
-    found(HEADER),
-    Option.filter(() => Option.isNone(found(`.${OPEN}`))),
+    found(page, HEADER),
+    Option.filter(() => Option.isNone(found(page, `.${OPEN}`))),
     Option.flatMap(endOf),
     Option.map((end) => {
-      const button = globalThis.document.createElement("button");
+      const button = page.createElement("button");
       button.type = "button";
       button.classList.add("nicovault-open");
       button.textContent = "Vault";
@@ -123,10 +123,10 @@ const inHeader = (): Option.Option<HTMLElement> =>
     }),
   );
 
-const importRow = (): HTMLElement => {
-  const row = globalThis.document.createElement("li");
+const importRow = (page: Document): HTMLElement => {
+  const row = page.createElement("li");
   row.classList.add("nicovault-import-row");
-  const button = globalThis.document.createElement("button");
+  const button = page.createElement("button");
   button.type = "button";
   button.classList.add("nicovault-import");
   button.textContent = "自分のマイリストを取り込む";
@@ -134,16 +134,19 @@ const importRow = (): HTMLElement => {
   return row;
 };
 
-const onMylistPage = (): Option.Option<HTMLElement> => {
-  const placed = found(".nicovault-import-row");
-  if (!isMylistPage(globalThis.location.href)) {
+const onMylistPage = (page: Document): Option.Option<HTMLElement> => {
+  const placed = found(page, ".nicovault-import-row");
+  if (!isMylistPage(page.location.href)) {
     return pipe(placed, Option.map(without));
   }
   return pipe(
-    found(MYLIST_MENU),
-    Option.orElse(() => found(`.${OPEN}`)),
+    found(page, MYLIST_MENU),
+    Option.orElse(() => found(page, `.${OPEN}`)),
     Option.map((anchor) => {
-      const row = pipe(placed, Option.getOrElse(importRow));
+      const row = pipe(
+        placed,
+        Option.getOrElse(() => importRow(page)),
+      );
       if (anchor.nextElementSibling !== row) {
         anchor.after(row);
       }
@@ -152,11 +155,11 @@ const onMylistPage = (): Option.Option<HTMLElement> => {
   );
 };
 
-export const placeButtons = (marks: Marks): readonly (readonly string[])[] => {
-  inHeader();
-  onMylistPage();
+export const placeButtons = (page: Document, marks: Marks): readonly (readonly string[])[] => {
+  inHeader(page);
+  onMylistPage(page);
   return pipe(
-    [onWatchPage(), ...onCards()],
+    [onWatchPage(page), ...onCards(page)],
     Arr.getSomes,
     Arr.map((button) => mark(button, marks)),
   );
