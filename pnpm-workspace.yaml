@@ -14,7 +14,7 @@ catalog:
   "@effect/platform-node": 4.2.3
   "@effect/vitest": 4.2.3
   "@r_masseater/dorvelin": 0.4.1
-  "@r_masseater/msch": 0.226.2
+  "@r_masseater/msch": 0.227.0
   "@r_masseater/workers-otel": 0.25.1
   "@types/node": 26.6.12
   "@vitest/browser-playwright": 5.1.2
