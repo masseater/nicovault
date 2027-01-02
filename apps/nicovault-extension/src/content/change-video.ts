@@ -1,7 +1,7 @@
 import { Clock, Effect, Option, Schema, pipe } from "effect";
 
-import { followSave } from "#/mylist-following/index.ts";
-import { VideoGone, fetchLikedAt, fetchVideo } from "#/niconico/index.ts";
+import { MylistFollowing } from "#/mylist-following/index.ts";
+import { Niconico, VideoGone } from "#/niconico/index.ts";
 import { askViews, tellWorker } from "#/worker-protocol/index.ts";
 
 import { hideViews, markPicked, showTrouble, showViews } from "./view-picker.ts";
@@ -11,7 +11,8 @@ import type { Picked } from "./view-picker.ts";
 const JUST_LIKED = 120_000;
 
 const save = Effect.fn(function* save(videoId: string, isLiked: boolean) {
-  const video = yield* fetchVideo(videoId);
+  const niconico = yield* Niconico;
+  const video = yield* niconico.video(videoId);
   yield* tellWorker({ _tag: "UpsertCapturedVideo", video, isLiked });
 });
 
@@ -55,11 +56,12 @@ const offerViews = Effect.fn(function* offerViews(videoId: string) {
 
 /** @stability experimental */
 export const followChange = Effect.fn(function* followChange(videoId: string, isSaved: boolean) {
+  const following = yield* MylistFollowing;
   hideViews(globalThis.document);
   if (isSaved) {
     yield* offerViews(videoId);
   }
-  const trouble = yield* followSave(videoId, isSaved);
+  const trouble = yield* following.follow(videoId, isSaved);
   return pipe(
     trouble,
     Option.map((text) => showTrouble(globalThis.document, videoId, text)),
@@ -78,7 +80,8 @@ export const createView = Effect.fn(function* createView(videoId: string, name: 
 
 /** @stability experimental */
 export const saveLiked = Effect.fn(function* saveLiked(videoId: string) {
-  const likedAt = yield* fetchLikedAt(videoId);
+  const niconico = yield* Niconico;
+  const likedAt = yield* niconico.likedAt(videoId);
   const now = yield* Clock.currentTimeMillis;
   const isNew = pipe(
     likedAt,

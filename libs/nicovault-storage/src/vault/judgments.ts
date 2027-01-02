@@ -1,26 +1,24 @@
 import type { PredicateSpec, VerdictRecord } from "@nicovault/schema";
 import { Effect } from "effect";
 
-import { PREDICATES, VERDICTS, VaultDb, commit, deletes, puts } from "#/vault-db/index.ts";
+import { VaultDb } from "#/vault-db/index.ts";
 
 export const savePredicate = Effect.fn(function* savePredicate(
   predicate: typeof PredicateSpec.Type,
 ) {
-  yield* commit(puts(PREDICATES, [predicate]));
+  const { commit, predicates } = yield* VaultDb;
+  yield* commit(predicates.puts([predicate]));
 });
 
 export const removePredicate = Effect.fn(function* removePredicate(predicateHash: string) {
-  const database = yield* VaultDb;
-  const verdicts = yield* database.keysIn({
-    store: VERDICTS.store,
-    name: "by_predicateHash",
-    key: predicateHash,
-  });
-  yield* commit([...deletes(PREDICATES, [predicateHash]), ...deletes(VERDICTS, verdicts)]);
+  const { commit, predicates, verdicts } = yield* VaultDb;
+  const judged = yield* verdicts.keysBy("by_predicateHash", predicateHash);
+  yield* commit([...predicates.deletes([predicateHash]), ...verdicts.deletes(judged)]);
 });
 
 export const saveVerdicts = Effect.fn(function* saveVerdicts(
-  verdicts: readonly (typeof VerdictRecord.Type)[],
+  found: readonly (typeof VerdictRecord.Type)[],
 ) {
-  yield* commit(puts(VERDICTS, verdicts));
+  const { commit, verdicts } = yield* VaultDb;
+  yield* commit(verdicts.puts(found));
 });

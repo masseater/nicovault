@@ -1,14 +1,11 @@
-import { EXCLUDED } from "@nicovault/schema";
 import type { PredicateSpec } from "@nicovault/schema";
 import { Array as Arr, String as Str, pipe } from "effect";
 
-import { ALL_VIDEOS, evaluable, isManual } from "#/vault/catalog/index.ts";
-import type { ViewEntry } from "#/vault/catalog/index.ts";
+import type { Showing, ViewEntry } from "#/vault/catalog/index.ts";
 import { IconButton } from "#/vault/controls/index.ts";
-import { DRAGGED, takenOut } from "#/vault/lists/index.ts";
+import { TakeOutButton, dragged } from "#/vault/lists/index.ts";
 import { PageMessage } from "#/vault/session/index.ts";
 import type { Content, PageHtml } from "#/vault/session/index.ts";
-import type { Showing } from "#/vault/showing.ts";
 import { DAY_FORMAT, clockText, percent } from "#/vault/shown-values.ts";
 
 type Box = ReturnType<PageHtml["div"]["attr"]>;
@@ -88,20 +85,9 @@ const Answers = (html: PageHtml, { entry, isPending, showed }: TileSource): Box 
   );
 };
 
-const OutButtons = (html: PageHtml, { entry, showed }: TileSource): readonly Content[] => {
-  const { model, view } = showed;
-  if (view.viewId === ALL_VIDEOS.viewId) {
-    return [];
-  }
-  const onPress = takenOut(showed, [entry.video.videoId]);
-  if (model.tab === EXCLUDED) {
-    return [IconButton({ html, icon: "undo", label: "このリストに戻す", onPress })];
-  }
-  return [IconButton({ html, icon: "remove", label: "このリストから外す", onPress })];
-};
-
 const Buttons = (html: PageHtml, source: TileSource): Box => {
-  const { videoId } = source.entry.video;
+  const { entry, showed } = source;
+  const { videoId } = entry.video;
   const videoIds = [videoId];
   return html.div.class("tile-buttons").children(
     source.playsOn &&
@@ -117,7 +103,7 @@ const Buttons = (html: PageHtml, source: TileSource): Box => {
       label: "リストに追加",
       onPress: PageMessage.OpenedAdding({ videoIds }),
     }),
-    ...OutButtons(html, source),
+    ...TakeOutButton(html, showed, videoId),
     IconButton({
       html,
       icon: "trash",
@@ -127,23 +113,16 @@ const Buttons = (html: PageHtml, source: TileSource): Box => {
   );
 };
 
-const draggedWith = ({ entry, isSelected, showed }: TileSource): string => {
-  if (isSelected) {
-    return pipe(showed.model.selected, Arr.join(" "));
-  }
-  return entry.video.videoId;
-};
+const isMarked = ({ entry, showed }: TileSource): boolean =>
+  entry.pinned && showed.model.showsRules && !showed.isManual;
 
-const mixesIn = ({ model, view }: Showing): boolean =>
-  model.showsRules && !isManual(evaluable(view));
-
-const Owner = (html: PageHtml, { entry, showed }: TileSource): Content => {
+const Owner = (html: PageHtml, source: TileSource): Content => {
+  const { entry } = source;
   const { ownerName } = entry.video;
-  const isMarked = entry.pinned && mixesIn(showed);
   const made = `${ownerName ?? "投稿者不明"}・${DAY_FORMAT.format(entry.registeredAt)}`;
   return html.p
     .class("tile-owner")
-    .children(isMarked && html.span.class("by-hand").children("手で追加"), made);
+    .children(isMarked(source) && html.span.class("by-hand").children("手で追加"), made);
 };
 
 const asksHere = ({ model, view }: Showing): boolean =>
@@ -161,7 +140,7 @@ export const Tile = (
     .class("tile", source.isSelected && "tile-selected")
     .key(video.videoId)
     .attr("aria-label", video.title)
-    .draggable({ [DRAGGED]: draggedWith(source) }, { effectAllowed: "copy" })
+    .draggable(dragged(showed.model, video.videoId), { effectAllowed: "copy" })
     .children(
       html.div
         .class("tile-picture")

@@ -1,19 +1,11 @@
 import { layer } from "@effect/vitest";
-import { sampleVideo } from "@nicovault/sorting/samples";
-import { Array as Arr, Effect, Stream, pipe } from "effect";
+import { sampleVideo, sampleView } from "@nicovault/sorting/samples";
+import { Array as Arr, Effect, Fiber, Stream, pipe } from "effect";
 import { TestClock } from "effect/testing";
 import { expect } from "vite-plus/test";
 
-import { freshVault } from "#/samples/index.ts";
-
-import {
-  fillView,
-  notePlay,
-  placeVideos,
-  watchPlays,
-  watchSnapshots,
-  upsertVideos,
-} from "./index.ts";
+import { freshVault } from "./fresh-vault.fixture.ts";
+import { Vault } from "./index.ts";
 
 /** @hime5 storage.lists-and-plays-test.mylist */
 const MYLIST = { viewId: "mylist-7", name: "作業用" };
@@ -22,7 +14,8 @@ const MYLIST = { viewId: "mylist-7", name: "作業用" };
 const PLAYED_AT = 5;
 
 /** @hime5 storage.lists-and-plays-test.snapshot */
-const snapshot = watchSnapshots.pipe(
+const snapshot = Vault.pipe(
+  Effect.map(({ snapshots }) => snapshots),
   Stream.unwrap,
   Stream.runHead,
   Effect.flatMap(Effect.fromOption),
@@ -31,10 +24,13 @@ const snapshot = watchSnapshots.pipe(
 layer(freshVault, { buildPerTest: true })("a mylist that became a list", (it) => {
   it.effect("is filled once and keeps what its owner took out", () =>
     Effect.gen(function* filled() {
-      yield* upsertVideos([sampleVideo(), sampleVideo({ videoId: "sm10" })]);
-      yield* fillView(MYLIST, ["sm9"]);
-      yield* placeVideos({ viewId: MYLIST.viewId, videoIds: ["sm9"], decision: "exclude" });
-      yield* fillView(MYLIST, ["sm9", "sm10"]);
+      const vault = yield* Vault;
+      yield* vault.videos.save([sampleVideo(), sampleVideo({ videoId: "sm10" })]);
+      yield* vault.lists.gather(MYLIST, ["sm9"]);
+      yield* vault.lists
+        .place({ viewId: MYLIST.viewId, videoIds: ["sm9"], decision: "exclude" })
+        .pipe(Effect.asVoid);
+      yield* vault.lists.gather(MYLIST, ["sm9", "sm10"]);
       const { overrides, views } = yield* snapshot;
       const decisions = pipe(
         overrides,
@@ -47,18 +43,42 @@ layer(freshVault, { buildPerTest: true })("a mylist that became a list", (it) =>
   );
 });
 
+layer(freshVault, { buildPerTest: true })("an edited list", (it) => {
+  it.effect("is in a backup that is written before the edit has settled", () =>
+    Effect.gen(function* edited() {
+      const { backup, lists } = yield* Vault;
+      const view = sampleView({ name: "直した名前" });
+      yield* lists.edit(view).pipe(Effect.forkChild({ startImmediately: true }));
+      const text = yield* backup.write;
+
+      expect(text).toContain("直した名前");
+    }),
+  );
+
+  it.effect("does not come back after it is removed", () =>
+    Effect.gen(function* removed() {
+      const { lists } = yield* Vault;
+      const view = sampleView();
+      const saving = yield* lists.edit(view).pipe(Effect.forkChild({ startImmediately: true }));
+      yield* lists.remove(view.viewId).pipe(Effect.asVoid);
+      yield* TestClock.adjust("1 second");
+      yield* Fiber.join(saving);
+      const { views } = yield* snapshot;
+
+      expect(views).toStrictEqual([]);
+    }),
+  );
+});
+
 layer(freshVault, { buildPerTest: true })("the plays", (it) => {
   it.effect("keep the last time of saved videos only", () =>
     Effect.gen(function* played() {
-      yield* upsertVideos([sampleVideo()]);
+      const vault = yield* Vault;
+      yield* vault.videos.save([sampleVideo()]);
       yield* TestClock.setTime(PLAYED_AT);
-      yield* notePlay("sm9");
-      yield* notePlay("sm404");
-      const lastAt = yield* watchPlays.pipe(
-        Stream.unwrap,
-        Stream.runHead,
-        Effect.flatMap(Effect.fromOption),
-      );
+      yield* vault.notePlay("sm9");
+      yield* vault.notePlay("sm404");
+      const lastAt = yield* vault.plays.pipe(Stream.runHead, Effect.flatMap(Effect.fromOption));
 
       expect(lastAt).toStrictEqual({ sm9: PLAYED_AT });
     }),

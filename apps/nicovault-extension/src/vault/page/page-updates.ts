@@ -1,27 +1,26 @@
 import { Option } from "effect";
 
-import { importUpdates } from "#/vault/importing/index.ts";
-import { judgmentUpdates } from "#/vault/judging/index.ts";
+import { gridUpdates } from "#/vault/grid/index.ts";
+import { homeUpdates } from "#/vault/home/index.ts";
+import { listUpdates } from "#/vault/lists/index.ts";
 import { noticeUpdates } from "#/vault/notices/index.ts";
-import { optionsUpdates } from "#/vault/options/index.ts";
 import { playUpdates } from "#/vault/playing/index.ts";
-import { selectionUpdates } from "#/vault/selection/index.ts";
+import { rulesUpdates } from "#/vault/rules/index.ts";
+import { searchUpdates } from "#/vault/searching/index.ts";
 import { VaultPageDef } from "#/vault/session/index.ts";
-
-import { contentUpdates } from "./content-updates.ts";
 
 /**
  * @hime5 extension.page-updates.page-updates
  * @stability experimental
  */
 export const pageUpdates = {
-  ...contentUpdates,
-  ...importUpdates,
-  ...judgmentUpdates,
+  ...gridUpdates,
+  ...homeUpdates,
+  ...listUpdates,
   ...noticeUpdates,
-  ...optionsUpdates,
   ...playUpdates,
-  ...selectionUpdates,
+  ...rulesUpdates,
+  ...searchUpdates,
   OpenedDialog: VaultPageDef.update("OpenedDialog", (step, { dialog }) =>
     step.evolve({ dialog: Option.some(dialog) }),
   ),

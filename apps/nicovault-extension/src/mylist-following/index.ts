@@ -1,2 +1,1 @@
-export { followMylist, mylistFollowing, noteChanges } from "./follow-mylist.ts";
-export { followSave, followWaiting } from "./follow-save.ts";
+export { MylistFollowing, mylistFollowingLayer } from "./mylist-following.ts";

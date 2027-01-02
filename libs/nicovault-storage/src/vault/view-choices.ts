@@ -1,7 +1,7 @@
 import type { ViewDefinition } from "@nicovault/schema";
 import { Array as Arr, Effect, Order, pipe } from "effect";
 
-import { OVERRIDES, VIEWS, readableRowsOf } from "#/vault-db/index.ts";
+import { VaultDb } from "#/vault-db/index.ts";
 
 type View = typeof ViewDefinition.Type;
 
@@ -12,9 +12,11 @@ const NEVER = 0;
 const inOrder = Order.mapInput(Order.Number, ({ order }: Pick<View, "order">) => order);
 
 export const viewChoicesFor = Effect.fn(function* viewChoicesFor(videoId: string) {
-  const [views, overrides] = yield* Effect.all([readableRowsOf(VIEWS), readableRowsOf(OVERRIDES)], {
-    concurrency: "unbounded",
-  });
+  const database = yield* VaultDb;
+  const [views, overrides] = yield* Effect.all(
+    [database.views.readable, database.overrides.readable],
+    { concurrency: "unbounded" },
+  );
   const inside = new Set(
     pipe(
       overrides,

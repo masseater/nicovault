@@ -1,4 +1,4 @@
-import { CERTAIN, EXCLUDED, GRAY_ZONE, MATCHED, PENDING, REJECTED } from "@nicovault/schema";
+import { EXCLUDED, GRAY_ZONE, MATCHED, PENDING, REJECTED } from "@nicovault/schema";
 import type {
   DecisionAnswer,
   OverrideRecord,
@@ -12,6 +12,9 @@ import { Array as Arr, Match, Number as Num, Option, Order, pipe } from "effect"
 
 import { matcherOf } from "./evaluate-expr.ts";
 import type { Searchable } from "./evaluate-expr.ts";
+
+/** @hime5 sorting.evaluate-view.certain */
+const CERTAIN = 1;
 
 /** @hime5 sorting.evaluate-view.fit */
 type Fit = "accepted" | "gray" | "refused";
@@ -204,9 +207,7 @@ const sortedEntries = ({
   );
 };
 
-export const evaluateView = (
-  source: ViewSource,
-): Readonly<Record<Bucket, readonly ViewEntry[]>> => {
+export const bucketed = (source: ViewSource): Readonly<Record<Bucket, readonly ViewEntry[]>> => {
   const entries = sortedEntries(source);
   const order = orderOf(source.view.sortKey);
   const entriesIn = (wanted: Bucket): readonly ViewEntry[] =>

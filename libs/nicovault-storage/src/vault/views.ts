@@ -1,22 +1,14 @@
 import type { OverrideRecord, ViewDefinition } from "@nicovault/schema";
 import { Array as Arr, Clock, Effect, Random, pipe } from "effect";
 
-import {
-  OVERRIDES,
-  VIEWS,
-  VaultDb,
-  commit,
-  commitUndoably,
-  deletes,
-  puts,
-} from "#/vault-db/index.ts";
+import { VaultDb } from "#/vault-db/index.ts";
 
 import { inWriteLock } from "./write-lock.ts";
 
 type View = typeof ViewDefinition.Type;
 
 /** @hime5 storage.views.placing */
-type Placing = Readonly<{
+export type Placing = Readonly<{
   viewId: string;
   videoIds: readonly string[];
   decision: (typeof OverrideRecord.Type)["decision"] | "none";
@@ -27,19 +19,20 @@ export const placeVideos = Effect.fn(function* placeVideos({
   videoIds,
   viewId,
 }: Placing) {
+  const { commitUndoably, overrides } = yield* VaultDb;
   const updatedAt = yield* Clock.currentTimeMillis;
   if (decision === "none") {
     const keys = pipe(
       videoIds,
       Arr.map((videoId) => [viewId, videoId]),
     );
-    return yield* commitUndoably(deletes(OVERRIDES, keys));
+    return yield* commitUndoably(overrides.deletes(keys));
   }
   const placed = pipe(
     videoIds,
     Arr.map((videoId) => ({ viewId, videoId, decision, updatedAt })),
   );
-  return yield* commitUndoably(puts(OVERRIDES, placed));
+  return yield* commitUndoably(overrides.puts(placed));
 }, inWriteLock);
 
 /** @hime5 storage.views.id-radix */
@@ -55,28 +48,33 @@ export const newViewId = Effect.gen(function* newViewId() {
 export const pinned = (
   { updatedAt, viewId }: Pick<View, "viewId" | "updatedAt">,
   videoIds: readonly string[],
-): ReturnType<typeof puts> => {
-  const rows = pipe(
+): readonly (typeof OverrideRecord.Type)[] =>
+  pipe(
     videoIds,
     Arr.map((videoId) => ({ viewId, videoId, decision: "pin", updatedAt }) as const),
   );
-  return puts(OVERRIDES, rows);
-};
 
-export const addView = Effect.fn(function* addView(view: View, videoIds: readonly string[]) {
-  return yield* commitUndoably([...puts(VIEWS, [view]), ...pinned(view, videoIds)]);
+export type Draft = Omit<View, "viewId" | "updatedAt">;
+
+export const addView = Effect.fn(function* addView(draft: Draft, videoIds: readonly string[]) {
+  const { commitUndoably, overrides, views } = yield* VaultDb;
+  const updatedAt = yield* Clock.currentTimeMillis;
+  const viewId = yield* newViewId;
+  const view: View = { ...draft, viewId, updatedAt };
+  const changes = yield* commitUndoably([
+    ...views.puts([view]),
+    ...overrides.puts(pinned(view, videoIds)),
+  ]);
+  return { view, changes };
 }, inWriteLock);
 
-export const saveViews = Effect.fn(function* saveViews(views: readonly View[]) {
-  yield* commit(puts(VIEWS, views));
-});
-
-export const placedIn = Effect.fn(function* placedIn(viewId: string) {
-  const database = yield* VaultDb;
-  return yield* database.keysIn({ store: OVERRIDES.store, name: "by_viewId", key: viewId });
+export const saveViews = Effect.fn(function* saveViews(saved: readonly View[]) {
+  const { commit, views } = yield* VaultDb;
+  yield* commit(views.puts(saved));
 });
 
 export const removeView = Effect.fn(function* removeView(viewId: string) {
-  const overrides = yield* placedIn(viewId);
-  return yield* commitUndoably([...deletes(VIEWS, [viewId]), ...deletes(OVERRIDES, overrides)]);
+  const { commitUndoably, overrides, views } = yield* VaultDb;
+  const placed = yield* overrides.keysBy("by_viewId", viewId);
+  return yield* commitUndoably([...views.deletes([viewId]), ...overrides.deletes(placed)]);
 }, inWriteLock);

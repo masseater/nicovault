@@ -1,5 +1,5 @@
 import { VideoId } from "@nicovault/schema";
-import { titleOf } from "@nicovault/storage";
+import { Vault } from "@nicovault/storage";
 import { storedValue } from "@nicovault/storage/extension-area";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 
@@ -69,7 +69,8 @@ export const startPlaying = Effect.fn(function* startPlaying({
 });
 
 const titled = Effect.fn(function* titled(videoId: string) {
-  const title = yield* titleOf(videoId);
+  const { videos } = yield* Vault;
+  const title = yield* videos.titleOf(videoId);
   return { videoId, title };
 });
 

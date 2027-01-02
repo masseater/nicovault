@@ -1,16 +1,17 @@
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { evaluable, evaluated, sortedViews, untitledView } from "#/vault/catalog/index.ts";
-import type { View } from "#/vault/catalog/index.ts";
+import { listIn } from "#/vault/catalog/index.ts";
+import type { Showing, View } from "#/vault/catalog/index.ts";
 import { Modal, TextButton } from "#/vault/controls/index.ts";
 import { PageMessage } from "#/vault/session/index.ts";
-import type { Adding, Content, PageHtml } from "#/vault/session/index.ts";
-import type { Showing } from "#/vault/showing.ts";
+import type { Content, PageHtml } from "#/vault/session/index.ts";
 
+import { newList } from "./new-list.ts";
 import { letGo, putIn } from "./placing.ts";
 import { putInCount } from "./put-in-count.ts";
 
-type Chosen = typeof Adding.Type;
+/** @hime5 nicovault-extension.vault.lists.add-to-view.chosen */
+type Chosen = Option.Option.Value<Showing["model"]["adding"]>;
 
 /** @hime5 extension.add-to-view.one */
 const ONE = 1;
@@ -19,10 +20,10 @@ const ONE = 1;
 const NONE = 0;
 
 /** @hime5 nicovault-extension.vault.page.add-to-view.source */
-type Source = Readonly<{ snapshot: Showing["snapshot"]; adding: Chosen }>;
+type Source = Readonly<{ showed: Showing; adding: Chosen }>;
 
-const isInside = ({ adding, snapshot }: Source, view: View): boolean => {
-  const { matched } = evaluated(snapshot, evaluable(view));
+const isInside = ({ adding, showed }: Source, { viewId }: View): boolean => {
+  const { matched } = listIn(showed, viewId);
   const videoIds = pipe(
     matched,
     Arr.map(({ video }) => video.videoId),
@@ -58,7 +59,7 @@ const ViewChoice = (
 ): ReturnType<PageHtml["li"]["attr"]> => {
   const { name, viewId } = view;
   const { videoIds } = source.adding;
-  const count = putInCount(source.snapshot, viewId, videoIds);
+  const count = putInCount(source.showed.snapshot, viewId, videoIds);
   const isWhole = count === videoIds.length;
   const pressed = pipe(
     Option.some(letGo(view, videoIds)),
@@ -81,32 +82,28 @@ const isLike =
   (view: View): boolean =>
     pipe(Str.toLowerCase(view.name), Str.includes(Str.toLowerCase(name)));
 
-const headingFor = ({ adding, snapshot }: Source): string => {
+const headingFor = ({ adding, showed }: Source): string => {
   if (adding.videoIds.length > ONE) {
     return `${adding.videoIds.length.toLocaleString()} 本の動画`;
   }
   return pipe(
-    snapshot.videos,
+    showed.snapshot.videos,
     Arr.findFirst(({ videoId }) => adding.videoIds.includes(videoId)),
     Option.match({ onNone: () => "", onSome: ({ title }) => title }),
   );
 };
 
 const Choices = (html: PageHtml, source: Source): Content => {
-  const { adding, snapshot } = source;
+  const { adding, showed } = source;
   const name = Str.trim(adding.text);
-  const views = sortedViews(snapshot);
+  const views = showed.lists;
   const shown = pipe(views, Arr.filter(isLike(name)));
   const choices = pipe(
     shown,
     Arr.map((view) => ViewChoice(html, source, view)),
   );
   const isNew = Str.isNonEmpty(name) && !pipe(views, Arr.some(isCalled(name)));
-  const create = PageMessage.RequestedView({
-    view: { ...untitledView(snapshot), name },
-    videoIds: adding.videoIds,
-    opens: false,
-  });
+  const create = newList(showed, { name, videoIds: adding.videoIds, opens: false });
   return html.div
     .class("adding")
     .children(
@@ -120,35 +117,30 @@ const Choices = (html: PageHtml, source: Source): Content => {
     );
 };
 
-const submitted = ({ adding, snapshot }: Source): typeof PageMessage.Type => {
+const submitted = ({ adding, showed }: Source): typeof PageMessage.Type => {
   const name = Str.trim(adding.text);
   if (Str.isEmpty(name)) {
     return PageMessage.ClosedAdding();
   }
   const { videoIds } = adding;
-  const views = sortedViews(snapshot);
+  const views = showed.lists;
   return pipe(
     views,
     Arr.findFirst(isCalled(name)),
     Option.orElse(() => pipe(views, Arr.findFirst(isLike(name)))),
     Option.match({
-      onNone: () =>
-        PageMessage.RequestedView({
-          view: { ...untitledView(snapshot), name },
-          videoIds,
-          opens: false,
-        }),
+      onNone: () => newList(showed, { name, videoIds, opens: false }),
       onSome: (view) => putIn(view, videoIds),
     }),
   );
 };
 
 /** @stability experimental */
-export const AddToView = (html: PageHtml, { model, snapshot }: Showing): readonly Content[] =>
+export const AddToView = (html: PageHtml, showed: Showing): readonly Content[] =>
   pipe(
-    model.adding,
+    showed.model.adding,
     Option.map((adding) => {
-      const source = { adding, snapshot };
+      const source = { adding, showed };
       const field = html.input
         .class("field")
         .attrs({

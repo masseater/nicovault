@@ -1,13 +1,14 @@
 import { Array as Arr, Option, Schema, pipe } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import type { View } from "effect/ui";
-import { UiSchema } from "effect/ui";
+import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { nameOf, viewIdOf } from "#/importing/index.ts";
+import { listFor } from "#/importing/index.ts";
 import { SourceList } from "#/niconico/index.ts";
 import { Modal, TextButton } from "#/vault/controls/index.ts";
 
+import { ControlImport } from "./control-import.ts";
 import { ImportMessage } from "./import-message.ts";
 import { ReadMylists } from "./read-mylists.ts";
 
@@ -19,7 +20,7 @@ type Content = View.Content<typeof ImportMessage.Type>;
  */
 export const ImportEvents = UiSchema.TaggedEnum({
   Dismissed: {},
-  Chosen: { sources: Schema.Array(SourceList), wantsDetails: Schema.Boolean },
+  Failed: { text: Schema.String },
 });
 
 /** @hime5 extension.import-dialog.none */
@@ -55,7 +56,7 @@ const sourcesIn = (lists: Lists): readonly (typeof SourceList.Type)[] =>
 const chosenOf = (lists: Lists, skipped: readonly string[]): readonly (typeof SourceList.Type)[] =>
   pipe(
     sourcesIn(lists),
-    Arr.filter((source) => !skipped.includes(viewIdOf(source))),
+    Arr.filter((source) => !skipped.includes(listFor(source).viewId)),
   );
 
 const countOf = (source: typeof SourceList.Type): string =>
@@ -67,12 +68,12 @@ const countOf = (source: typeof SourceList.Type): string =>
 
 const ListChoice = ImportDialogDef.fragment(
   (html, source: typeof SourceList.Type, skipped: readonly string[]) => {
-    const key = viewIdOf(source);
+    const key = listFor(source).viewId;
     const box = html.input
       .attr("type", "checkbox")
       .checked(!skipped.includes(key))
       .on("change", ImportMessage.ToggledList({ key }));
-    const label = html.span.class("list-name").children(nameOf(source));
+    const label = html.span.class("list-name").children(listFor(source).name);
     const number = html.span.class("count").children(countOf(source));
     return html.li.key(key).children(html.label.class("list-choice").children(box, label, number));
   },
@@ -136,14 +137,14 @@ const Actions = ImportDialogDef.fragment((html, skipped: readonly string[]) => {
       html,
       label: `${length.toLocaleString()} 個のリストを取り込む`,
       tone: "strong",
-      disabled: length === NONE,
+      disabled: length === NONE || html.isRunning(ControlImport),
       onPress: ImportMessage.Started(),
     }),
   );
 });
 
 /** @stability experimental */
-export const ImportDialog = ImportDialogDef.make({
+export const ListChooser = ImportDialogDef.make({
   init: () => ({ skipped: [], wantsDetails: true }),
   update: {
     ToggledList: (step, { key }) => {
@@ -155,7 +156,12 @@ export const ImportDialog = ImportDialogDef.make({
     },
     ToggledAll: (step) => {
       if (Arr.isReadonlyArrayEmpty(step.model.skipped)) {
-        return step.evolve({ skipped: pipe(sourcesIn(step.queries.mylists), Arr.map(viewIdOf)) });
+        return step.evolve({
+          skipped: pipe(
+            sourcesIn(step.queries.mylists),
+            Arr.map((source) => listFor(source).viewId),
+          ),
+        });
       }
       return step.evolve({ skipped: [] });
     },
@@ -163,8 +169,17 @@ export const ImportDialog = ImportDialogDef.make({
     Started: (step) => {
       const { skipped, wantsDetails } = step.model;
       const sources = chosenOf(step.queries.mylists, skipped);
-      return step.emit(ImportEvents.Chosen({ sources, wantsDetails }));
+      return step.run(
+        ControlImport.make({ request: { _tag: "StartImport", sources, wantsDetails } }).pipe(
+          Command.match({
+            onSuccess: () => ImportMessage.Accepted(),
+            onFailure: (text) => ImportMessage.Refused({ text }),
+          }),
+        ),
+      );
     },
+    Accepted: (step) => step.emit(ImportEvents.Dismissed()),
+    Refused: (step, { text }) => step.emit(ImportEvents.Failed({ text }), ImportEvents.Dismissed()),
     Closed: (step) => step.emit(ImportEvents.Dismissed()),
   },
   view: (html, model) =>

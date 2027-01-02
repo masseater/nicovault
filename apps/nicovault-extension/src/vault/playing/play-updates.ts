@@ -1,9 +1,8 @@
 import { Array as Arr, Option, pipe } from "effect";
 
-import type { ViewEntry } from "#/vault/catalog/index.ts";
+import { listIn, shownIn } from "#/vault/catalog/index.ts";
+import type { Showing, ViewEntry } from "#/vault/catalog/index.ts";
 import { VaultPageDef } from "#/vault/session/index.ts";
-import { entriesIn, showing, shownIn } from "#/vault/showing.ts";
-import type { Showing } from "#/vault/showing.ts";
 
 import { PlayVideos } from "./play-videos.ts";
 
@@ -15,7 +14,7 @@ const titleOf = ({ model, view }: Showing): string => {
 };
 
 const playing = (
-  showed: Showing,
+  name: string,
   entries: readonly ViewEntry[],
   isShuffled: boolean,
 ): ReturnType<typeof PlayVideos.make> => {
@@ -24,7 +23,7 @@ const playing = (
     Arr.filter(({ video }) => !video.isDeletedOnRemote),
     Arr.map(({ video }) => video.videoId),
   );
-  return PlayVideos.make({ name: titleOf(showed), videoIds, isShuffled });
+  return PlayVideos.make({ name, videoIds, isShuffled });
 };
 
 /**
@@ -37,7 +36,7 @@ export const playUpdates = {
       shownIn(step),
       Option.match({
         onNone: () => step.model,
-        onSome: (showed) => step.run(playing(showed, entriesIn(showed), isShuffled)),
+        onSome: (showed) => step.run(playing(titleOf(showed), showed.entries, isShuffled)),
       }),
     ),
   ),
@@ -48,10 +47,10 @@ export const playUpdates = {
         onNone: () => step.model,
         onSome: (showed) => {
           const entries = pipe(
-            entriesIn(showed),
+            showed.entries,
             Arr.dropWhile(({ video }) => video.videoId !== videoId),
           );
-          return step.run(playing(showed, entries, false));
+          return step.run(playing(titleOf(showed), entries, false));
         },
       }),
     ),
@@ -61,9 +60,9 @@ export const playUpdates = {
       shownIn(step),
       Option.match({
         onNone: () => step.model,
-        onSome: ({ snapshot }) => {
-          const showed = showing({ ...step.model, viewId, search: "" }, snapshot);
-          return step.run(playing(showed, showed.result.matched, false));
+        onSome: (showed) => {
+          const { matched, view } = listIn(showed, viewId);
+          return step.run(playing(view.name, matched, false));
         },
       }),
     ),

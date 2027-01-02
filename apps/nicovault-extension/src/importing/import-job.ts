@@ -24,27 +24,3 @@ export const ImportRequest = Schema.TaggedUnion({
   ResumeImport: {},
   DismissImport: {},
 });
-
-export type Job = typeof ImportJob.Type;
-
-export const isGoingOn = ({ status }: Job): boolean => status === "running" || status === "waiting";
-
-/** @hime5 extension.import-job.likes-view */
-export const LIKES_VIEW = { viewId: "likes", name: "いいねした動画" };
-
-export const nameOf = (source: typeof SourceList.Type): string =>
-  SourceList.match(source, {
-    Likes: () => LIKES_VIEW.name,
-    WatchLater: () => "あとで見る",
-    Mylist: ({ name }) => name,
-  });
-
-/** @hime5 extension.import-job.mylist-prefix */
-export const MYLIST_PREFIX = "mylist-";
-
-export const viewIdOf = (source: typeof SourceList.Type): string =>
-  SourceList.match(source, {
-    Likes: () => LIKES_VIEW.viewId,
-    WatchLater: () => "watch-later",
-    Mylist: ({ id }) => `${MYLIST_PREFIX}${String(id)}`,
-  });

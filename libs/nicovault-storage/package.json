@@ -2,14 +2,13 @@
   "name": "@nicovault/storage",
   "version": "0.0.0",
   "private": true,
-  "description": "Storage of NicoVault in the extension origin: IndexedDB stores, locked writes, the saved id projection, backups, the AI settings and typed values of chrome.storage.",
+  "description": "Storage of NicoVault in the extension origin: the vault of saved videos, lists and judgments, the projection of the saved ids, and typed values of chrome.storage.",
   "type": "module",
   "imports": {
     "#/*": "./src/*"
   },
   "exports": {
     ".": "./src/vault/index.ts",
-    "./ai-config": "./src/ai-config/index.ts",
     "./exclusively": "./src/exclusively/index.ts",
     "./extension-area": "./src/extension-area/index.ts",
     "./saved-ids": "./src/saved-ids/index.ts",

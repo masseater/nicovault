@@ -1,16 +1,17 @@
-import { Array as Arr, String as Str, pipe } from "effect";
+import { Array as Arr, pipe } from "effect";
 
-import { MYLIST_PREFIX } from "#/importing/index.ts";
-import { evaluable, evaluated, sortedViews, untitledView } from "#/vault/catalog/index.ts";
-import type { Snapshot, View } from "#/vault/catalog/index.ts";
+import { isFromMylist } from "#/importing/index.ts";
+import { listIn } from "#/vault/catalog/index.ts";
+import type { Showing } from "#/vault/catalog/index.ts";
 import { Icon, IconButton } from "#/vault/controls/index.ts";
 import { Cover } from "#/vault/cover.ts";
+import { newList } from "#/vault/lists/index.ts";
 import { PageMessage } from "#/vault/session/index.ts";
 import type { Content, PageHtml } from "#/vault/session/index.ts";
 
-const ListCard = (html: PageHtml, snapshot: Snapshot, view: View): Content => {
-  const { name, viewId } = view;
-  const { matched } = evaluated(snapshot, evaluable(view));
+const ListCard = (html: PageHtml, showed: Showing, viewId: string): Content => {
+  const { matched, view } = listIn(showed, viewId);
+  const { name } = view;
   const isFilled = Arr.isReadonlyArrayNonEmpty(matched);
   const open = html.button
     .class("list-card-open")
@@ -51,21 +52,17 @@ const AddCard = (html: PageHtml, { icon, label, message }: AddingCard): Content 
 };
 
 /** @stability experimental */
-export const ListCards = (html: PageHtml, snapshot: Snapshot): Content => {
-  const views = sortedViews(snapshot);
+export const ListCards = (html: PageHtml, showed: Showing): Content => {
+  const { lists } = showed;
   const cards = pipe(
-    views,
-    Arr.map((view) => ListCard(html, snapshot, view)),
+    lists,
+    Arr.map(({ viewId }) => ListCard(html, showed, viewId)),
   );
   const isImported = pipe(
-    views,
-    Arr.some(({ viewId }) => pipe(viewId, Str.startsWith(MYLIST_PREFIX))),
+    lists,
+    Arr.some(({ viewId }) => isFromMylist(viewId)),
   );
-  const create = PageMessage.RequestedView({
-    view: untitledView(snapshot),
-    videoIds: [],
-    opens: true,
-  });
+  const create = newList(showed);
   const openImport = PageMessage.OpenedDialog({ dialog: "import" });
   return html.ul
     .class("list-cards")

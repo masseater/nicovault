@@ -17,6 +17,7 @@ import {
 import type { Expr, Place } from "./edit-expr.ts";
 import { TAG_SUGGESTIONS, leafFields } from "./leaf-fields.ts";
 import type { Editing } from "./leaf-fields.ts";
+import { poolOf } from "./pool.ts";
 
 type Box<Msg> = ReturnType<Html.H<Msg>["div"]["attr"]>;
 
@@ -194,9 +195,15 @@ const Row = <Msg>(editing: TreeEditing<Msg>, place: Place, row: Expr): Box<Msg> 
 };
 
 /** @stability experimental */
-export const ConditionEditor = <Msg>(editing: TreeEditing<Msg>): Box<Msg> => {
-  const { html, onChange, pool } = editing;
-  const root = rooted(editing.root);
+export const ConditionEditor = <Msg>({
+  videos,
+  ...wanted
+}: Omit<TreeEditing<Msg>, "pool"> &
+  Readonly<{ videos: Parameters<typeof poolOf>[0] }>): Box<Msg> => {
+  const pool = poolOf(videos);
+  const { html, onChange } = wanted;
+  const root = rooted(wanted.root);
+  const editing = { ...wanted, pool, root };
   const suggestions = pipe(
     pool.tags,
     Arr.map((tag) => html.option.key(tag).attr("value", tag)),
@@ -206,6 +213,6 @@ export const ConditionEditor = <Msg>(editing: TreeEditing<Msg>): Box<Msg> => {
     .children(
       html.datalist.attr("id", TAG_SUGGESTIONS).children(suggestions),
       root.items.length >= JOINABLE && JoinField({ html, group: root, onChange }),
-      GroupItems({ ...editing, root }, { items: root.items, path: TOP }, Row),
+      GroupItems(editing, { items: root.items, path: TOP }, Row),
     );
 };

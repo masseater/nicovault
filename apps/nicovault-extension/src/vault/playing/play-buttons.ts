@@ -1,9 +1,9 @@
 import { Array as Arr } from "effect";
 
+import type { Showing } from "#/vault/catalog/index.ts";
 import { LabeledButton } from "#/vault/controls/index.ts";
 import { PageMessage } from "#/vault/session/index.ts";
 import type { Content, PageHtml } from "#/vault/session/index.ts";
-import type { Showing } from "#/vault/showing.ts";
 
 /** @stability experimental */
 export const PlayButtons = (html: PageHtml, showed: Showing): readonly Content[] => {

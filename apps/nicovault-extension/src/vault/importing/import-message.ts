@@ -10,5 +10,7 @@ export const ImportMessage = UiSchema.TaggedEnum({
   ToggledDetails: {},
   ToggledAll: {},
   Started: {},
+  Accepted: {},
+  Refused: { text: Schema.String },
   Closed: {},
 });

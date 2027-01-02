@@ -9,7 +9,7 @@ export type Place = Readonly<{ group: readonly number[]; row: number }>;
 type Group = Extract<Expr, { _tag: "All" | "Any" }>;
 
 /** @hime5 extension.edit-expr.empty */
-export const EMPTY: Group = { _tag: "All", items: [] };
+const EMPTY: Group = { _tag: "All", items: [] };
 
 export const isNot = Predicate.isTagged("Not");
 
@@ -101,7 +101,7 @@ const isComplete = (expr: Expr): boolean => {
   return true;
 };
 
-export const completed = (expr: Expr): Option.Option<Expr> => {
+const completed = (expr: Expr): Option.Option<Expr> => {
   if (isNot(expr)) {
     return pipe(
       completed(expr.item),
@@ -117,3 +117,9 @@ export const completed = (expr: Expr): Option.Option<Expr> => {
   }
   return pipe(Option.some(expr), Option.filter(isComplete));
 };
+
+export const withoutBlanks = (expr: Expr): Expr =>
+  pipe(
+    completed(expr),
+    Option.getOrElse(() => EMPTY),
+  );

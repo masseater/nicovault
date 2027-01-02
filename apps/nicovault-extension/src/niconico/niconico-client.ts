@@ -20,10 +20,10 @@ const API_HEADERS = { ...FRONTEND_HEADERS, "X-Request-With": SITE };
 const TRACK_RANGE = { least: 1_000_000_000, most: 9_999_999_999 };
 
 /**
- * @hime5 extension.niconico-client.niconico-layer
+ * @hime5 extension.niconico-client.client-layer
  * @stability unstable
  */
-export const niconicoLayer = FetchHttpClient.layer.pipe(
+export const clientLayer = FetchHttpClient.layer.pipe(
   Layer.merge(Layer.succeed(FetchHttpClient.RequestInit, { credentials: "include" })),
   Layer.merge(Layer.succeed(HttpClient.TracerPropagationEnabled, false)),
 );

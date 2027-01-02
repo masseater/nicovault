@@ -1,16 +1,17 @@
 import type { ViewDefinition } from "@nicovault/schema";
 import { Array as Arr, Duration, Number as Num, pipe } from "effect";
 
-import { ALL_VIDEOS, evaluable, isManual, untitledView } from "#/vault/catalog/index.ts";
+import { ALL_VIDEOS, storable } from "#/vault/catalog/index.ts";
+import type { Showing } from "#/vault/catalog/index.ts";
 import { ChoiceField, Icon, TextButton, pressed } from "#/vault/controls/index.ts";
 import type { Choice } from "#/vault/controls/index.ts";
 import { Cover } from "#/vault/cover.ts";
 import { PlayButtons } from "#/vault/playing/index.ts";
 import { PageMessage } from "#/vault/session/index.ts";
 import type { Content, PageHtml } from "#/vault/session/index.ts";
-import type { Showing } from "#/vault/showing.ts";
 
 import { ListMenu } from "./list-menu.ts";
+import { newList } from "./new-list.ts";
 import { TitleRef } from "./title-ref.ts";
 
 type Box = ReturnType<PageHtml["div"]["attr"]>;
@@ -53,11 +54,11 @@ const Title = (html: PageHtml, { view }: Showing): Content => {
     .on("input", ({ value }) => PageMessage.EditedView({ view: { ...view, name: value } }));
 };
 
-const rulesText = ({ view }: Showing): string => {
+const rulesText = ({ isManual, view }: Showing): string => {
   if (view.viewId === ALL_VIDEOS.viewId) {
     return "絞り込む";
   }
-  if (isManual(evaluable(view))) {
+  if (isManual) {
     return "自動で追加";
   }
   return "自動で追加 オン";
@@ -82,9 +83,8 @@ const SaveAsList = (html: PageHtml, { snapshot, view }: Showing): readonly Conte
   if (view.viewId !== ALL_VIDEOS.viewId || view === ALL_VIDEOS) {
     return [];
   }
-  const { name, order } = untitledView(snapshot);
-  const wanted = { ...evaluable(view), name, order };
-  const onPress = PageMessage.RequestedView({ view: wanted, videoIds: [], opens: true });
+  const { deterministic, semantic, sortKey } = storable(view);
+  const onPress = newList({ snapshot }, { deterministic, semantic, sortKey });
   return [TextButton({ html, label: "この条件でリストを作る", onPress })];
 };
 

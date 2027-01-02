@@ -1,8 +1,7 @@
 import { Effect, Schema } from "effect";
-import type { HttpClient } from "effect/http";
 import { Query } from "effect/ui";
 
-import { SourceList, fetchMylists } from "#/niconico/index.ts";
+import { Niconico, SourceList } from "#/niconico/index.ts";
 
 /** @hime5 extension.read-mylists.unavailable */
 const Unavailable = Schema.Literal("unavailable");
@@ -19,17 +18,14 @@ export class ReadMylists extends Query.Service<ReadMylists>()("nicovault/ReadMyl
  * @stability experimental
  */
 export const readMylistsLayer = ReadMylists.toLayer(
-  Effect.context<HttpClient.HttpClient>().pipe(
+  Niconico.pipe(
     Effect.map(
-      (context) =>
+      ({ mylists }) =>
         (): Effect.Effect<
           readonly (typeof SourceList.cases.Mylist.Type)[],
           typeof Unavailable.Type
         > =>
-          fetchMylists().pipe(
-            Effect.mapError(() => Unavailable.literal),
-            Effect.provideContext(context),
-          ),
+          mylists.all.pipe(Effect.mapError(() => Unavailable.literal)),
     ),
   ),
 );

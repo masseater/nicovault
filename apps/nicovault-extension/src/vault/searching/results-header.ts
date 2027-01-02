@@ -1,22 +1,15 @@
 import { Array as Arr, String as Str, pipe } from "effect";
 
-import { ALL_VIDEOS, evaluable, evaluated, searched, sortedViews } from "#/vault/catalog/index.ts";
+import { ALL_VIDEOS, listIn } from "#/vault/catalog/index.ts";
+import type { Showing } from "#/vault/catalog/index.ts";
 import { pressed } from "#/vault/controls/index.ts";
 import { PlayButtons } from "#/vault/playing/index.ts";
 import { PageMessage } from "#/vault/session/index.ts";
 import type { Content, PageHtml } from "#/vault/session/index.ts";
-import { viewOf } from "#/vault/showing.ts";
-import type { Showing } from "#/vault/showing.ts";
-
-const countIn = ({ model, snapshot }: Showing, viewId: string): number => {
-  const view = viewOf({ ...model, viewId }, snapshot);
-  const whole = evaluated(snapshot, evaluable(view));
-  return searched(snapshot, whole, model.search).matched.length;
-};
 
 const Scope = (html: PageHtml, showed: Showing): readonly Content[] => {
-  const { model, snapshot } = showed;
-  const place = viewOf(model, snapshot);
+  const { model } = showed;
+  const { view: place } = listIn(showed, model.viewId);
   if (place.viewId === ALL_VIDEOS.viewId) {
     return [];
   }
@@ -34,7 +27,9 @@ const Scope = (html: PageHtml, showed: Showing): readonly Content[] => {
         .on("click", PageMessage.ChoseScope({ searchesHere }))
         .children(
           name,
-          html.span.class("count").children(countIn(showed, viewId).toLocaleString()),
+          html.span
+            .class("count")
+            .children(listIn(showed, viewId, model.search).matched.length.toLocaleString()),
         ),
     ),
   );
@@ -43,10 +38,10 @@ const Scope = (html: PageHtml, showed: Showing): readonly Content[] => {
   ];
 };
 
-const FoundLists = (html: PageHtml, { model, snapshot }: Showing): readonly Content[] => {
+const FoundLists = (html: PageHtml, { lists, model }: Showing): readonly Content[] => {
   const wanted = Str.toLowerCase(Str.trim(model.search));
   const links = pipe(
-    sortedViews(snapshot),
+    lists,
     Arr.filter(({ name }) => pipe(Str.toLowerCase(name), Str.includes(wanted))),
     Arr.map(({ name, viewId }) =>
       html.button

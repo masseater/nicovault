@@ -1,4 +1,3 @@
-import type { ListItem, WatchPayload } from "@nicovault/schema";
 import { Array as Arr, Effect, Match, Option, String as Str, pipe } from "effect";
 import type { BrowserContext, Page, Route } from "playwright";
 
@@ -26,7 +25,7 @@ const MYLIST_PAGE = `<!doctype html><title>mylist</title>
 <ul class="SubMenuLinkList MylistSideContainer-categoryList" style="inline-size:184px">
 <li><a href="/my/mylist">マイリスト一覧</a></li></ul>`;
 
-const watchPayload = (videoId: string): Readonly<{ data: typeof WatchPayload.Encoded }> => ({
+const watchPayload = (videoId: string): Readonly<{ data: Readonly<Record<string, unknown>> }> => ({
   data: {
     video: {
       id: videoId,
@@ -53,7 +52,19 @@ const VIDEO = {
   thumbnail: { url: "https://nicovideo.cdn.nimg.jp/thumbnails/9/9" },
 };
 
-export const listItem = (videoId: string): typeof ListItem.Encoded => ({
+/** @hime5 extension.e2e.list-item */
+type ListItem = Readonly<{
+  watchId: string;
+  addedAt: string;
+  status: string;
+  video: typeof VIDEO &
+    Readonly<{
+      title: string;
+      owner: Readonly<{ id: string | null; name: string | null }>;
+    }>;
+}>;
+
+export const listItem = (videoId: string): ListItem => ({
   watchId: videoId,
   addedAt: "2024-02-13T09:56:10+09:00",
   status: "public",
@@ -66,7 +77,7 @@ const NOTHING = Option.getOrNull(Option.none());
 /** @hime5 extension.e2e.nobody */
 const NOBODY = { ownerType: "hidden", visibility: "hidden", id: NOTHING, name: NOTHING };
 
-export const hiddenItem = (videoId: string): typeof ListItem.Encoded => ({
+export const hiddenItem = (videoId: string): ListItem => ({
   ...listItem(videoId),
   status: "hidden",
   video: { ...VIDEO, title: "非公開動画", owner: NOBODY },
@@ -77,7 +88,7 @@ type LikedItem = Readonly<{
   status: string;
   likedAt: string;
   thanksMessage: string | null;
-  video: (typeof ListItem.Encoded)["video"] & Readonly<{ id: string }>;
+  video: ListItem["video"] & Readonly<{ id: string }>;
 }>;
 
 export const likedItem = (videoId: string, likedAt: string): LikedItem => ({

@@ -1,4 +1,5 @@
-import { freshVault } from "@nicovault/storage/samples";
+import { vaultLayer } from "@nicovault/storage";
+import { freshOrigin } from "@nicovault/storage/samples";
 import { Array as Arr, Context, Deferred, Effect, Layer, Ref, Schema, pipe } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
@@ -81,11 +82,14 @@ const clientLayer = Layer.effect(
   }),
 );
 
+/** @hime5 extension.fake-judge.fresh-vault */
+const freshVault = vaultLayer.pipe(Layer.provideMerge(freshOrigin));
+
 /**
- * @hime5 extension.fake-judge.judge-layer
+ * @hime5 extension.fake-judge.ready-judge
  * @stability unstable
  */
-export const judgeLayer = gateLayer.pipe(
+export const fakeJudge = gateLayer.pipe(
   Layer.merge(clientLayer),
   Layer.provideMerge(fakeJudgeLayer),
   Layer.merge(freshVault),

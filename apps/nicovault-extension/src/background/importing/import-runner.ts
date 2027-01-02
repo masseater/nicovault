@@ -1,11 +1,11 @@
-import type { VaultDb } from "@nicovault/storage";
+import type { Vault } from "@nicovault/storage";
 import type { ExtensionArea } from "@nicovault/storage/extension-area";
 import { Context, Effect, FiberHandle, Layer, Option, Schema, pipe } from "effect";
-import type { HttpClient } from "effect/http";
 
 import { callChrome } from "#/chrome/index.ts";
-import { isGoingOn, storedJob } from "#/importing/index.ts";
-import type { ImportRequest, Job } from "#/importing/index.ts";
+import { storedJob } from "#/importing/index.ts";
+import type { ImportJob, ImportRequest } from "#/importing/index.ts";
+import type { Niconico } from "#/niconico/index.ts";
 
 import { changeJob, followRequest } from "./change-job.ts";
 import { ImportHeld } from "./import-held.ts";
@@ -25,6 +25,10 @@ const rest = callChrome(() => chrome.alarms.clear(ALARM)).pipe(Effect.ignore);
 
 /** @hime5 extension.import-runner.unsaved */
 const UNSAVED = "ブラウザに保存できないため、取り込みを止めました";
+
+type Job = typeof ImportJob.Type;
+
+const isGoingOn = ({ status }: Job): boolean => status === "running" || status === "waiting";
 
 const isHeld = Schema.is(ImportHeld);
 
@@ -51,7 +55,7 @@ const work = Effect.fn(
 );
 
 /** @hime5 nicovault-extension.background.import-runner.needs */
-type Needs = VaultDb | ExtensionArea | HttpClient.HttpClient;
+type Needs = Vault | ExtensionArea | Niconico;
 
 const goOnIn = Effect.fn(function* goOnIn(handle: FiberHandle.FiberHandle<boolean, never>) {
   const job = yield* storedJob.read;

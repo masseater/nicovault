@@ -1,8 +1,10 @@
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 
 import { ImportRequest, storedJob } from "#/importing/index.ts";
-import type { Job } from "#/importing/index.ts";
+import type { ImportJob } from "#/importing/index.ts";
 import { SourceList } from "#/niconico/index.ts";
+
+type Job = typeof ImportJob.Type;
 
 /** @hime5 extension.change-job.blank */
 const BLANK: Job = {

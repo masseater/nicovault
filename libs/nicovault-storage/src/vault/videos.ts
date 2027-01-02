@@ -1,42 +1,46 @@
 import type { VideoRecord } from "@nicovault/schema";
-import { lacksDetails, mergeVideo } from "@nicovault/sorting";
+import { lacksDetails } from "@nicovault/sorting";
 import { Array as Arr, Clock, Effect, Option, pipe } from "effect";
 
-import { VIDEOS, VaultDb, commit, deletes, puts, readableRowsOf, rowOf } from "#/vault-db/index.ts";
+import { VaultDb } from "#/vault-db/index.ts";
 
+import { mergeVideo } from "./merge-video.ts";
 import { projectWhileLocked } from "./project-saved-ids.ts";
 import { inWriteLock } from "./write-lock.ts";
 
 type Video = typeof VideoRecord.Type;
 
 const mergedWithStored = Effect.fn(function* mergedWithStored(found: Video) {
-  const stored = yield* rowOf(VIDEOS, found.videoId);
+  const { videos } = yield* VaultDb;
+  const stored = yield* videos.row(found.videoId);
   return pipe(
     stored,
     Option.match({ onNone: () => found, onSome: (known) => mergeVideo(known, found) }),
   );
 });
 
-export const upsertVideos = Effect.fn(function* upsertVideos(videos: readonly Video[]) {
-  const merged = yield* Effect.forEach(videos, mergedWithStored, { concurrency: 1 });
-  yield* commit(puts(VIDEOS, merged));
+export const upsertVideos = Effect.fn(function* upsertVideos(found: readonly Video[]) {
+  const { commit, videos } = yield* VaultDb;
+  const merged = yield* Effect.forEach(found, mergedWithStored, { concurrency: 1 });
+  yield* commit(videos.puts(merged));
   yield* projectWhileLocked();
 }, inWriteLock);
 
-export const refreshVideos = Effect.fn(function* refreshVideos(videos: readonly Video[]) {
-  const database = yield* VaultDb;
-  const keys = yield* database.keys(VIDEOS.store);
+export const refreshVideos = Effect.fn(function* refreshVideos(found: readonly Video[]) {
+  const { commit, videos } = yield* VaultDb;
+  const keys = yield* videos.keys;
   const saved = new Set(keys);
   const known = pipe(
-    videos,
+    found,
     Arr.filter(({ videoId }) => saved.has(videoId)),
   );
   const merged = yield* Effect.forEach(known, mergedWithStored, { concurrency: 1 });
-  yield* commit(puts(VIDEOS, merged));
+  yield* commit(videos.puts(merged));
 }, inWriteLock);
 
 const goneNow = Effect.fn(function* goneNow(videoId: string) {
-  const stored = yield* rowOf(VIDEOS, videoId);
+  const { videos } = yield* VaultDb;
+  const stored = yield* videos.row(videoId);
   const updatedAt = yield* Clock.currentTimeMillis;
   return pipe(
     stored,
@@ -46,22 +50,29 @@ const goneNow = Effect.fn(function* goneNow(videoId: string) {
 });
 
 export const markGone = Effect.fn(function* markGone(videoIds: readonly string[]) {
+  const { commit, videos } = yield* VaultDb;
   const gone = yield* Effect.forEach(videoIds, goneNow, { concurrency: 1 });
-  yield* commit(puts(VIDEOS, Arr.flatten(gone)));
+  yield* commit(videos.puts(Arr.flatten(gone)));
 }, inWriteLock);
 
 export const removeVideo = Effect.fn(function* removeVideo(videoId: string) {
-  yield* commit(deletes(VIDEOS, [videoId]));
+  const { commit, videos } = yield* VaultDb;
+  yield* commit(videos.deletes([videoId]));
   yield* projectWhileLocked();
 }, inWriteLock);
 
 export const titleOf = Effect.fn(function* titleOf(videoId: string) {
-  const stored = yield* rowOf(VIDEOS, videoId);
+  const { videos } = yield* VaultDb;
+  const stored = yield* videos.row(videoId);
   return pipe(stored, Option.match({ onNone: () => "", onSome: ({ title }) => title }));
 });
 
-/** @hime5 storage.videos.videos-lacking-details */
-export const videosLackingDetails = readableRowsOf(VIDEOS).pipe(
-  Effect.map(Arr.filter(lacksDetails)),
-  Effect.map(Arr.map(({ videoId }) => videoId)),
-);
+export const videosLackingDetails = Effect.fn(function* videosLackingDetails() {
+  const { videos } = yield* VaultDb;
+  const stored = yield* videos.readable;
+  return pipe(
+    stored,
+    Arr.filter(lacksDetails),
+    Arr.map(({ videoId }) => videoId),
+  );
+});

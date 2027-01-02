@@ -1,14 +1,19 @@
-import { Array as Arr, Effect, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Order, String as Str, pipe } from "effect";
 
-import { writeSavedIds } from "#/saved-ids/index.ts";
-import { VIDEOS, VaultDb } from "#/vault-db/index.ts";
+import { storedIds } from "#/stored-ids.ts";
+import { VaultDb } from "#/vault-db/index.ts";
 
 import { inWriteLock } from "./write-lock.ts";
 
 export const projectWhileLocked = Effect.fn(function* projectWhileLocked() {
-  const database = yield* VaultDb;
-  const keys = yield* database.keys(VIDEOS.store);
-  yield* pipe(keys, Arr.filter(Str.isString), writeSavedIds);
+  const { videos } = yield* VaultDb;
+  const keys = yield* videos.keys;
+  yield* pipe(
+    keys,
+    Arr.filter(Str.isString),
+    Arr.sortWith((videoId) => videoId, Order.String),
+    storedIds.write,
+  );
 });
 
 export const projectSavedIds = Effect.fn(function* projectSavedIds() {

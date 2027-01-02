@@ -1,7 +1,7 @@
 import { extensionAreaLayer } from "@nicovault/storage/extension-area";
-import { Effect, Stream, SubscriptionRef } from "effect";
+import { Effect, Layer, Stream, SubscriptionRef } from "effect";
 
-import { followWaiting } from "#/mylist-following/index.ts";
+import { MylistFollowing, mylistFollowingLayer } from "#/mylist-following/index.ts";
 import { niconicoLayer } from "#/niconico/index.ts";
 
 import { answerPresses } from "./answer-presses.ts";
@@ -24,6 +24,7 @@ const styled = Effect.promise(() => {
 
 /** @hime5 extension.content-niconico.hooked */
 const hooked = Effect.gen(function* hooked() {
+  const following = yield* MylistFollowing;
   yield* styled;
   const shown = yield* noMarks;
   const draws = SubscriptionRef.changes(shown).pipe(
@@ -36,7 +37,7 @@ const hooked = Effect.gen(function* hooked() {
       }),
     ),
   );
-  const waiting = followWaiting.pipe(Effect.ignore({ log: "Warn" }));
+  const waiting = following.catchUp.pipe(Effect.ignore({ log: "Warn" }));
   const pressed = [markSaved(shown), saveLikes(shown), answerPresses(shown)];
   yield* Effect.all([...pressed, draws, waiting, attendVideos], {
     concurrency: "unbounded",
@@ -44,4 +45,9 @@ const hooked = Effect.gen(function* hooked() {
   });
 });
 
-hooked.pipe(Effect.provide([niconicoLayer, extensionAreaLayer]), Effect.runFork);
+/** @hime5 extension.content-niconico.platform-layer */
+const platformLayer = mylistFollowingLayer.pipe(
+  Layer.provideMerge([niconicoLayer, extensionAreaLayer]),
+);
+
+hooked.pipe(Effect.provide(platformLayer), Effect.runFork);

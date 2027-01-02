@@ -1,20 +1,19 @@
-import type {
-  DateVideoField,
-  DeterministicExpr,
-  NumericVideoField,
-  SearchableTextField,
-  VideoRecord,
-} from "@nicovault/schema";
+import type { DeterministicExpr, VideoRecord } from "@nicovault/schema";
 import { Array as Arr, Match, Number as Num, Predicate, String as Str, pipe } from "effect";
 
-import { foldText } from "./clean-text.ts";
+import { foldText } from "./fold-text.ts";
+
+type Expr<Tag extends (typeof DeterministicExpr.Type)["_tag"]> = Extract<
+  typeof DeterministicExpr.Type,
+  { _tag: Tag }
+>;
 
 /** @hime5 sorting.evaluate-expr.searchable */
 export type Searchable = Readonly<{
   video: typeof VideoRecord.Type;
-  texts: Readonly<Record<typeof SearchableTextField.Type, string>>;
-  numbers: Readonly<Record<typeof NumericVideoField.Type, number>>;
-  dates: Readonly<Record<typeof DateVideoField.Type, number>>;
+  texts: Readonly<Record<Expr<"Text">["fields"][number], string>>;
+  numbers: Readonly<Record<Expr<"NumberRange">["field"], number>>;
+  dates: Readonly<Record<Expr<"DateRange">["field"], number>>;
   lockedTags: readonly string[];
 }>;
 

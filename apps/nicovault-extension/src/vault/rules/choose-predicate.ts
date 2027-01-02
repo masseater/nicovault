@@ -1,9 +1,9 @@
 import type { PredicateSpec } from "@nicovault/schema";
 import { Array as Arr, pipe } from "effect";
 
-import { PredicateDialog, bindingFor } from "#/vault/predicates/index.ts";
+import type { Showing } from "#/vault/catalog/index.ts";
+import { PredicateDialog, bindingFor } from "#/vault/rules/predicates/index.ts";
 import { PageMessage, VaultPageDef } from "#/vault/session/index.ts";
-import type { Showing } from "#/vault/showing.ts";
 
 const boundHashes = (views: readonly Pick<Showing["view"], "semantic">[]): readonly string[] =>
   pipe(

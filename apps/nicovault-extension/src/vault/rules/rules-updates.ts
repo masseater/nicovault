@@ -1,5 +1,6 @@
 import { MATCHED } from "@nicovault/schema";
 
+import { judgmentUpdates } from "#/vault/rules/judging/index.ts";
 import { VaultPageDef } from "#/vault/session/index.ts";
 
 /**
@@ -7,6 +8,7 @@ import { VaultPageDef } from "#/vault/session/index.ts";
  * @stability experimental
  */
 export const rulesUpdates = {
+  ...judgmentUpdates,
   ToggledRules: VaultPageDef.update("ToggledRules", (step) =>
     step.evolve({ showsRules: !step.model.showsRules, tab: MATCHED }),
   ),

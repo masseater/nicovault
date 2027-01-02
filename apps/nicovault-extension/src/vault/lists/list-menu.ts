@@ -1,12 +1,13 @@
 import { Array as Arr, Option, pipe } from "effect";
 
-import { evaluable, sortedViews } from "#/vault/catalog/index.ts";
-import type { View } from "#/vault/catalog/index.ts";
+import { storable } from "#/vault/catalog/index.ts";
+import type { Showing, View } from "#/vault/catalog/index.ts";
 import { Icon } from "#/vault/controls/index.ts";
 import type { IconName } from "#/vault/controls/index.ts";
 import { PageMessage } from "#/vault/session/index.ts";
 import type { Content, PageHtml } from "#/vault/session/index.ts";
-import type { Showing } from "#/vault/showing.ts";
+
+import { newList } from "./new-list.ts";
 
 /** @hime5 extension.list-menu.menu-id */
 const MENU = "list-menu";
@@ -45,12 +46,11 @@ const copyOf = ({ snapshot, view }: Showing): typeof PageMessage.Type => {
     Arr.filter((known) => known.viewId === view.viewId && known.decision === "pin"),
     Arr.map(({ videoId }) => videoId),
   );
-  const copied = {
-    ...evaluable(view),
-    name: `${view.name}のコピー`,
-    order: snapshot.views.length + LATER,
-  };
-  return PageMessage.RequestedView({ view: copied, videoIds, opens: true });
+  const { deterministic, name, semantic, sortKey } = storable(view);
+  return newList(
+    { snapshot },
+    { name: `${name}のコピー`, deterministic, semantic, sortKey, videoIds },
+  );
 };
 
 /** @hime5 nicovault-extension.vault.page.list.list-menu.item */
@@ -62,9 +62,8 @@ type Item = Readonly<{
 }>;
 
 const itemsFor = (showed: Showing): readonly Item[] => {
-  const { snapshot, view } = showed;
+  const { lists: views, view } = showed;
   const { name, viewId } = view;
-  const views = sortedViews(snapshot);
   const place = pipe(
     views,
     Arr.findFirstIndex((known) => known.viewId === viewId),

@@ -1,9 +1,8 @@
-import { Series, WatchPayload } from "@nicovault/schema";
-import { recordFromWatch } from "@nicovault/sorting";
 import { Clock, Effect, Option, Schema, pipe } from "effect";
 import { FetchHttpClient, HttpBody, HttpClientResponse } from "effect/http";
 import type { HttpClientError } from "effect/http";
 
+import { explaining } from "./explain.ts";
 import {
   API,
   SITE,
@@ -13,6 +12,9 @@ import {
   siteClient,
   statusOf,
 } from "./niconico-client.ts";
+import { recordFromWatch } from "./normalize.ts";
+import { Series, WatchPayload } from "./payload.ts";
+import { VideoGone } from "./video-gone.ts";
 
 /** @hime5 extension.fetch-video.watch-response */
 const WatchResponse = Schema.Struct({ data: WatchPayload });
@@ -58,13 +60,6 @@ const seriesOf = Effect.fn(
   Effect.tapError(Effect.logDebug),
   Effect.orElseSucceed((): Option.Option<typeof Series.Type> => Option.none()),
 );
-
-const taggedError = Schema.TaggedError;
-
-export class VideoGone extends taggedError<VideoGone, { readonly brand: unique symbol }>()(
-  "VideoGone",
-  { videoId: Schema.String },
-) {}
 
 /** @hime5 extension.fetch-video.not-found */
 const NOT_FOUND = 404;
@@ -120,4 +115,4 @@ export const fetchVideo = Effect.fn(function* fetchVideo(videoId: string) {
   });
   const at = yield* Clock.currentTimeMillis;
   return recordFromWatch({ watch: watch.data, series, at });
-});
+}, Effect.catchTags(explaining));

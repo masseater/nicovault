@@ -1,10 +1,10 @@
 import type { PredicateSpec, SemanticBinding } from "@nicovault/schema";
 import { Array as Arr, pipe } from "effect";
 
-import { BindingEditor } from "#/vault/predicates/index.ts";
+import type { Showing } from "#/vault/catalog/index.ts";
+import { BindingEditor } from "#/vault/rules/predicates/index.ts";
 import { PageMessage } from "#/vault/session/index.ts";
 import type { Content, PageHtml } from "#/vault/session/index.ts";
-import type { Showing } from "#/vault/showing.ts";
 
 type Binding = typeof SemanticBinding.Type;
 
