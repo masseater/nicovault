@@ -1,24 +1,37 @@
-import type { Option } from "effect";
+import { Option, pipe } from "effect";
+import { AsyncResult } from "effect/reactivity";
 
-import type { AiStatus } from "#/judge/index.ts";
-import { AiOption } from "#/vault/ai-settings/index.ts";
-import { BackupOption } from "#/vault/backup/index.ts";
 import { Modal } from "#/vault/controls/index.ts";
-import { FollowingOption } from "#/vault/following/index.ts";
-import { PageMessage } from "#/vault/session/index.ts";
-import type { Content, PageHtml } from "#/vault/session/index.ts";
+import { SettingsDialog } from "#/vault/options/ai-settings/index.ts";
 
-/** @hime5 extension.options-dialog.options */
-export type Options = Readonly<{
-  isFollowing: boolean;
-  status: Option.Option<typeof AiStatus.Type>;
-}>;
+import { AiOption } from "./ai-option.ts";
+import { BackupOption } from "./backup-option.ts";
+import { FollowingOption } from "./following-option.ts";
+import { OptionsDef } from "./options-def.ts";
+import { OptionsMessage } from "./options-message.ts";
+import { optionsUpdates } from "./options-updates.ts";
 
 /** @stability experimental */
-export const OptionsDialog = (html: PageHtml, { isFollowing, status }: Options): Content =>
-  Modal({
-    html,
-    title: "設定",
-    onClose: PageMessage.ClosedDialog(),
-    children: [FollowingOption(html, isFollowing), BackupOption(html), AiOption(html, status)],
-  });
+export const Options = OptionsDef.make({
+  init: () => ({ showsSettings: false }),
+  update: optionsUpdates,
+  view: (html, { showsSettings }) => {
+    const { following, status } = html.queries;
+    if (!html.props.isOpen) {
+      return html.div;
+    }
+    if (showsSettings) {
+      const onEmit = { Dismissed: (): typeof OptionsMessage.Type => OptionsMessage.Closed() };
+      return html.div.children(SettingsDialog(html, { onEmit }));
+    }
+    const isFollowing = pipe(AsyncResult.value(following), Option.contains(true));
+    const children = [
+      FollowingOption(html, isFollowing),
+      BackupOption(html),
+      AiOption(html, AsyncResult.value(status)),
+    ];
+    return html.div.children(
+      Modal({ html, title: "設定", onClose: OptionsMessage.Closed(), children }),
+    );
+  },
+});

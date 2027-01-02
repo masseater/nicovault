@@ -1,10 +1,10 @@
 import { Array as Arr, String as Str } from "effect";
 
-import { ALL_VIDEOS, evaluable, isManual } from "#/vault/catalog/index.ts";
+import { ALL_VIDEOS } from "#/vault/catalog/index.ts";
+import type { Showing } from "#/vault/catalog/index.ts";
 import { TextButton } from "#/vault/controls/index.ts";
 import { PageMessage } from "#/vault/session/index.ts";
 import type { PageHtml } from "#/vault/session/index.ts";
-import type { Showing } from "#/vault/showing.ts";
 
 type Box = ReturnType<PageHtml["div"]["attr"]>;
 
@@ -30,8 +30,8 @@ const NotFound = (html: PageHtml, { model, view }: Showing): Box => {
     );
 };
 
-const Unfilled = (html: PageHtml, view: Showing["view"]): Box => {
-  if (!isManual(evaluable(view))) {
+const Unfilled = (html: PageHtml, isManual: boolean): Box => {
+  if (!isManual) {
     return html.div.class("empty").children(html.p("当てはまる動画はありません"));
   }
   return html.div.class("empty").children(
@@ -47,13 +47,13 @@ const Unfilled = (html: PageHtml, view: Showing["view"]): Box => {
 
 /** @stability experimental */
 export const Empty = (html: PageHtml, showed: Showing): Box => {
-  const { model, snapshot, view } = showed;
+  const { isManual, model, snapshot } = showed;
   const isFilled = Arr.isReadonlyArrayNonEmpty(snapshot.videos);
   if (isFilled && Str.isNonEmpty(model.search)) {
     return NotFound(html, showed);
   }
   if (isFilled) {
-    return Unfilled(html, view);
+    return Unfilled(html, isManual);
   }
   return html.div.class("empty").children(
     html.p("保存した動画はまだありません"),

@@ -1,4 +1,4 @@
-import { projectSavedIds, vaultDbLayer } from "@nicovault/storage";
+import { Vault, vaultLayer } from "@nicovault/storage";
 import { extensionAreaLayer } from "@nicovault/storage/extension-area";
 import { Effect, Layer, ManagedRuntime, Option, pipe } from "effect";
 
@@ -12,7 +12,8 @@ import { leftTab, stopPlaying } from "./play-queue.ts";
 /** @hime5 extension.service-worker.runtime */
 const runtime = importRunnerLayer.pipe(
   Layer.provide(niconicoLayer),
-  Layer.provideMerge([vaultDbLayer, extensionAreaLayer]),
+  Layer.provideMerge(vaultLayer),
+  Layer.provideMerge(extensionAreaLayer),
   ManagedRuntime.make,
 );
 
@@ -21,6 +22,9 @@ const importAgain = ImportRunner.pipe(
   Effect.flatMap(({ goOn }) => goOn),
   Effect.ignore,
 );
+
+/** @hime5 extension.service-worker.project-again */
+const projectAgain = Vault.pipe(Effect.flatMap(({ projectSavedIds }) => projectSavedIds));
 
 /** @hime5 extension.service-worker.no-tab */
 const NO_TAB = -1;
@@ -48,7 +52,7 @@ chrome.action.onClicked.addListener(() => {
 });
 
 chrome.runtime.onInstalled.addListener(() => {
-  runtime.runFork(projectSavedIds());
+  runtime.runFork(projectAgain);
 });
 
 chrome.tabs.onRemoved.addListener((tabId) => {
@@ -57,7 +61,7 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 
 chrome.runtime.onStartup.addListener(() => {
   runtime.runFork(stopPlaying.pipe(Effect.ignore));
-  runtime.runFork(projectSavedIds());
+  runtime.runFork(projectAgain);
 });
 
 chrome.alarms.onAlarm.addListener(() => {

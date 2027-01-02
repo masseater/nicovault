@@ -1,8 +1,10 @@
-import { ListItem, VideoId } from "@nicovault/schema";
+import { VideoId } from "@nicovault/schema";
 import { Array as Arr, Effect, Option, Result, Schema, pipe } from "effect";
 import { HttpClientResponse } from "effect/http";
 
+import { explaining } from "./explain.ts";
 import { API, apiClient } from "./niconico-client.ts";
+import { ListItem } from "./payload.ts";
 
 /** @hime5 extension.fetch-likes.path */
 export const LIKES_PATH = "/v1/users/me/likes";
@@ -74,4 +76,4 @@ export const fetchLikedAt = Effect.fn(function* fetchLikedAt(videoId: string) {
     liked,
     Option.map(({ likedAt }) => Date.parse(likedAt)),
   );
-});
+}, Effect.catchTags(explaining));

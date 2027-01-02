@@ -21,7 +21,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { hashOf, noulBinding, sampleVideo, sampleView, verdictsOf } from "#/samples/index.ts";
 
 import { searchableVideo } from "./evaluate-expr.ts";
-import { evaluateView, indexVerdicts } from "./evaluate-view.ts";
+import { bucketed, indexVerdicts } from "./evaluate-view.ts";
 
 /** @hime5 sorting.evaluate-view-test.nothing */
 const NOTHING = Option.getOrNull(Option.none());
@@ -36,16 +36,16 @@ const LONG_SEC = 300;
 const BGM = hashOf("a");
 
 /** @hime5 sorting.evaluate-view-test.one-video */
-const ONE_VIDEO: Parameters<typeof evaluateView>[0] = {
+const ONE_VIDEO: Parameters<typeof bucketed>[0] = {
   view: sampleView(),
   videos: [searchableVideo(sampleVideo())],
   verdicts: new Map(),
   overrides: [],
 };
 
-const bucketsOf = (source: Partial<Parameters<typeof evaluateView>[0]>): readonly string[] =>
+const bucketsOf = (source: Partial<Parameters<typeof bucketed>[0]>): readonly string[] =>
   pipe(
-    evaluateView({ ...ONE_VIDEO, ...source }),
+    bucketed({ ...ONE_VIDEO, ...source }),
     Record.filter((entries) => Arr.isReadonlyArrayNonEmpty(entries)),
     Record.keys,
   );
@@ -148,8 +148,8 @@ const overridesIn = ({ decision, videoId }: PooledVideo): readonly (typeof Overr
     Arr.map((found) => ({ viewId: "view", videoId, decision: found, updatedAt: 0 })),
   );
 
-const evaluated = (videos: readonly PooledVideo[]): ReturnType<typeof evaluateView> =>
-  evaluateView({
+const evaluated = (videos: readonly PooledVideo[]): ReturnType<typeof bucketed> =>
+  bucketed({
     view: sampleView({
       deterministic: { _tag: "NumberRange", field: "durationSec", min: LONG_SEC, max: NOTHING },
       semantic: [noulBinding(BGM)],
@@ -256,7 +256,7 @@ describe("the order of a view", () => {
       ],
       Arr.map((changes) => searchableVideo(sampleVideo(changes))),
     );
-    const { matched } = evaluateView({
+    const { matched } = bucketed({
       view: sampleView(),
       videos,
       verdicts: new Map(),

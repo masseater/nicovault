@@ -1,9 +1,9 @@
-import { fillView, upsertVideos } from "@nicovault/storage";
+import { Vault } from "@nicovault/storage";
 import { Array as Arr, Effect, Ref, Stream, pipe } from "effect";
 
-import { nameOf, storedJob, viewIdOf } from "#/importing/index.ts";
-import type { Job } from "#/importing/index.ts";
-import { videosIn } from "#/niconico/index.ts";
+import { listFor, storedJob } from "#/importing/index.ts";
+import type { ImportJob } from "#/importing/index.ts";
+import { Niconico } from "#/niconico/index.ts";
 import type { SourceList } from "#/niconico/index.ts";
 
 import { ImportHeld } from "./import-held.ts";
@@ -14,6 +14,8 @@ const NOTHING_READ = 0;
 
 /** @hime5 extension.run-import.first */
 const FIRST = 1;
+
+type Job = typeof ImportJob.Type;
 
 type Source = typeof SourceList.Type;
 
@@ -27,7 +29,7 @@ const withTroubles =
   (job: Job): Job => {
     const named = pipe(
       troubles,
-      Arr.map((trouble) => `${nameOf(source)}: ${trouble}`),
+      Arr.map((trouble) => `${listFor(source).name}: ${trouble}`),
     );
     return { ...job, troubles: pipe(job.troubles, Arr.union(named)) };
   };
@@ -40,8 +42,10 @@ const sourceRead = (job: Job): Job => ({
 });
 
 const readSource = Effect.fn(function* readSource(source: Source, note: ReturnType<typeof noteTo>) {
+  const niconico = yield* Niconico;
+  const vault = yield* Vault;
   yield* note((job) => ({ ...job, reading: NOTHING_READ }));
-  yield* videosIn(source).pipe(
+  yield* niconico.videosIn(source).pipe(
     Stream.catchIf(
       ({ isHeld }) => !isHeld,
       ({ message }) => Stream.make({ videos: [], troubles: [message] }),
@@ -49,13 +53,13 @@ const readSource = Effect.fn(function* readSource(source: Source, note: ReturnTy
     Stream.mapError(() => ImportHeld.make({})),
     Stream.runForEach(
       Effect.fn(function* took({ troubles, videos }) {
-        yield* upsertVideos(videos);
+        yield* vault.videos.save(videos);
         const videoIds = pipe(
           videos,
           Arr.map(({ videoId }) => videoId),
         );
         if (Arr.isReadonlyArrayNonEmpty(videoIds)) {
-          yield* fillView({ viewId: viewIdOf(source), name: nameOf(source) }, videoIds);
+          yield* vault.lists.gather(listFor(source), videoIds);
         }
         yield* note((job) => ({
           ...withTroubles(source, troubles)(job),

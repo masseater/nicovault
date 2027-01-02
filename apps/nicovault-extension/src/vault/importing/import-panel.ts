@@ -1,12 +1,35 @@
-import { lacksDetails } from "@nicovault/sorting";
 import { Progress } from "@r_masseater/dorvelin";
-import { Array as Arr, Duration, Function as Fn, Option, pipe } from "effect";
+import { Array as Arr, Duration, Option, Schema, pipe } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import { Command, UiSchema } from "effect/ui";
+import type { View } from "effect/ui";
+import { Html } from "effect/ui/html";
 
-import type { ImportRequest, Job } from "#/importing/index.ts";
-import type { Snapshot } from "#/vault/catalog/index.ts";
+import { ImportRequest } from "#/importing/index.ts";
+import type { ImportJob } from "#/importing/index.ts";
 import { IconButton, TextButton } from "#/vault/controls/index.ts";
-import { PageMessage } from "#/vault/session/index.ts";
-import type { Content, PageHtml } from "#/vault/session/index.ts";
+
+import { ControlImport } from "./control-import.ts";
+import { WatchImport } from "./watch-import.ts";
+
+/** @hime5 extension.import-panel.panel-message */
+const PanelMessage = UiSchema.TaggedEnum({
+  Asked: { request: ImportRequest },
+  Accepted: {},
+  Refused: { text: Schema.String },
+});
+
+/**
+ * @hime5 extension.import-panel.panel-events
+ * @stability experimental
+ */
+export const PanelEvents = UiSchema.TaggedEnum({ Failed: { text: Schema.String } });
+
+type Job = typeof ImportJob.Type;
+
+type Content = View.Content<typeof PanelMessage.Type>;
+
+type PanelHtml = Html.H<typeof PanelMessage.Type>;
 
 /** @hime5 extension.import-panel.none */
 const NONE = 0;
@@ -14,14 +37,10 @@ const NONE = 0;
 /** @hime5 extension.import-panel.one */
 const ONE = 1;
 
-type Box = ReturnType<PageHtml["div"]["attr"]>;
+type Box = ReturnType<PanelHtml["div"]["attr"]>;
 
-const asks = (request: typeof ImportRequest.Type): typeof PageMessage.Type =>
-  PageMessage.ControlledImport({ request });
-
-const backlogOf = Fn.memoize((videos: Snapshot["videos"]) => ({
-  count: pipe(videos, Arr.countBy(lacksDetails)),
-}));
+const asks = (request: typeof ImportRequest.Type): typeof PanelMessage.Type =>
+  PanelMessage.Asked({ request });
 
 /** @hime5 extension.import-panel.status-names */
 const STATUS_NAMES: Readonly<Record<Job["status"], string>> = {
@@ -58,7 +77,7 @@ const remainingText = (job: Job): string => {
   return `残り約 ${minutes.toLocaleString()} 分`;
 };
 
-const Bar = (html: PageHtml, job: Job): Content => {
+const Bar = (html: PanelHtml, job: Job): Content => {
   const { max, text, value } = amountOf(job);
   return Progress(html, {
     props: { value, max, valueText: text },
@@ -73,7 +92,7 @@ const Bar = (html: PageHtml, job: Job): Content => {
   });
 };
 
-const Troubles = (html: PageHtml, { troubles, unread }: Job): readonly Content[] => {
+const Troubles = (html: PanelHtml, { troubles, unread }: Job): readonly Content[] => {
   const count = troubles.length + unread;
   if (count === NONE) {
     return [];
@@ -91,7 +110,7 @@ const Troubles = (html: PageHtml, { troubles, unread }: Job): readonly Content[]
   return [html.details.class("import-troubles").children(summary, html.ul.children(items))];
 };
 
-const Control = (html: PageHtml, { status }: Job): Content => {
+const Control = (html: PanelHtml, { status }: Job): Content => {
   if (status === "finished") {
     const onPress = asks({ _tag: "DismissImport" });
     return IconButton({ html, icon: "close", label: "取り込みの結果を閉じる", onPress });
@@ -104,7 +123,7 @@ const Control = (html: PageHtml, { status }: Job): Content => {
   return IconButton({ html, icon: "pause", label: "取り込みを一時停止", onPress });
 };
 
-const Progressing = (html: PageHtml, job: Job): readonly Content[] => {
+const Advancing = (html: PanelHtml, job: Job): readonly Content[] => {
   if (job.status === "finished") {
     return [html.p.class("import-amount").children(`動画 ${job.taken.toLocaleString()} 本`)];
   }
@@ -114,7 +133,7 @@ const Progressing = (html: PageHtml, job: Job): readonly Content[] => {
   return [Bar(html, job), html.p.class("import-note").children("このタブを閉じても続きます")];
 };
 
-const Running = (html: PageHtml, job: Job): Box => {
+const Running = (html: PanelHtml, job: Job): Box => {
   const head = html.div
     .class("import-head")
     .children(
@@ -125,11 +144,10 @@ const Running = (html: PageHtml, job: Job): Box => {
   return html.div
     .class("import-card")
     .attrs({ role: "group", "aria-label": "取り込みの状況" })
-    .children(head, ...Progressing(html, job), ...Troubles(html, job));
+    .children(head, ...Advancing(html, job), ...Troubles(html, job));
 };
 
-const Backlog = (html: PageHtml, { videos }: Snapshot): readonly Content[] => {
-  const { count } = backlogOf(videos);
+const Backlog = (html: PanelHtml, count: number): readonly Content[] => {
   if (count === NONE) {
     return [];
   }
@@ -145,22 +163,45 @@ const Backlog = (html: PageHtml, { videos }: Snapshot): readonly Content[] => {
   ];
 };
 
-/** @hime5 extension.import-panel.panel-source */
-export type PanelSource = Readonly<{ job: Option.Option<Job>; snapshot: Snapshot }>;
-
-/** @stability experimental */
-export const ImportPanel = (html: PageHtml, { job, snapshot }: PanelSource): readonly Content[] => {
-  const cards = pipe(
-    job,
-    Option.map((known) => Running(html, known)),
-    Option.toArray,
-  );
-  const isBusy = pipe(
+const isBusy = (job: Option.Option<Job>): boolean =>
+  pipe(
     job,
     Option.exists(({ status }) => status !== "finished"),
   );
-  if (isBusy) {
-    return cards;
-  }
-  return [...cards, ...Backlog(html, snapshot)];
-};
+
+/** @stability experimental */
+export const Progressing = Html.component({
+  name: "ImportPanel",
+  props: Schema.Struct({ lacking: Schema.Int }),
+  model: Schema.Struct({}),
+  message: PanelMessage,
+  events: PanelEvents,
+  queries: { imported: { query: WatchImport, args: () => ({}) } },
+}).make({
+  init: () => ({}),
+  update: {
+    Asked: (step, { request }) =>
+      step.run(
+        ControlImport.make({ request }).pipe(
+          Command.match({
+            onSuccess: () => PanelMessage.Accepted(),
+            onFailure: (text) => PanelMessage.Refused({ text }),
+          }),
+        ),
+      ),
+    Accepted: (step) => step.model,
+    Refused: (step, { text }) => step.emit(PanelEvents.Failed({ text })),
+  },
+  view: (html) => {
+    const job = pipe(AsyncResult.value(html.queries.imported), Option.flatten);
+    const cards = pipe(
+      job,
+      Option.map((known) => Running(html, known)),
+      Option.toArray,
+    );
+    if (isBusy(job)) {
+      return html.div.children(cards);
+    }
+    return html.div.children(...cards, ...Backlog(html, html.props.lacking));
+  },
+});

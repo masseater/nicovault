@@ -1,7 +1,9 @@
-import { watchAiConfig } from "@nicovault/storage/ai-config";
 import { Effect, Option, Queue, Schema, Stream, pipe } from "effect";
 
+import { BLANK_SETTINGS } from "./ai-settings.ts";
 import { PermissionGate } from "./permission-gate.ts";
+import { SettingsFailed } from "./settings-failed.ts";
+import { storedConfig } from "./stored-ai-config.ts";
 
 /** @hime5 extension.ai-status.ai-status */
 export const AiStatus = Schema.Struct({
@@ -9,9 +11,6 @@ export const AiStatus = Schema.Struct({
   typesafe: Schema.Boolean,
   concurrency: Schema.Int,
 });
-
-/** @hime5 extension.ai-status.default-concurrency */
-const DEFAULT_CONCURRENCY = 4;
 
 /** @hime5 extension.ai-status.permission-changes */
 const permissionChanges = Stream.callback<string>((queue) =>
@@ -35,7 +34,7 @@ const permissionChanges = Stream.callback<string>((queue) =>
 
 /** @hime5 extension.ai-status.ai-statuses */
 export const aiStatuses = pipe(
-  Stream.unwrap(watchAiConfig),
+  storedConfig.values,
   Stream.zipLatest(permissionChanges),
   Stream.mapEffect(
     Effect.fn(function* status([config]) {
@@ -45,7 +44,7 @@ export const aiStatuses = pipe(
       const { cloudflare, concurrency, typesafe } = Option.getOrElse(config, () => ({
         cloudflare: false,
         typesafe: false,
-        concurrency: DEFAULT_CONCURRENCY,
+        concurrency: BLANK_SETTINGS.concurrency,
       }));
       return {
         cloudflare: Boolean(cloudflare) && isCloudflareGranted,
@@ -55,4 +54,5 @@ export const aiStatuses = pipe(
     }),
     { concurrency: 1 },
   ),
+  Stream.mapError(() => SettingsFailed.make({ reason: "unstored" })),
 );

@@ -1,1 +1,1 @@
-export { freshVault } from "./samples.ts";
+export { freshOrigin } from "./samples.ts";

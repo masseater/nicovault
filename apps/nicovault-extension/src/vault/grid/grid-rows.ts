@@ -2,9 +2,8 @@ import { MATCHED, PENDING } from "@nicovault/schema";
 import { VirtualList } from "@r_masseater/dorvelin";
 import { Array as Arr, pipe } from "effect";
 
-import type { ViewEntry } from "#/vault/catalog/index.ts";
+import type { Showing } from "#/vault/catalog/index.ts";
 import type { Content, PageHtml } from "#/vault/session/index.ts";
-import type { Showing } from "#/vault/showing.ts";
 
 import { asksModel } from "./grid-bar.ts";
 import { TILE, shapeFor } from "./grid-shape.ts";
@@ -17,12 +16,8 @@ const OVERSCAN = 2;
 const FIRST_ROWS = 6;
 
 /** @stability experimental */
-export const GridRows = (
-  html: PageHtml,
-  showed: Showing,
-  entries: readonly ViewEntry[],
-): Content => {
-  const { model, result } = showed;
+export const GridRows = (html: PageHtml, showed: Showing): Content => {
+  const { entries, model, result } = showed;
   const answers = Number(asksModel(showed) && model.showsRules) * TILE.answers;
   const { columns, rowSize } = shapeFor(model.width, TILE.text + answers);
   const selected = new Set(model.selected);

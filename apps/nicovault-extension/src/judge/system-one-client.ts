@@ -1,5 +1,4 @@
 import type { BundledDecisionTask } from "@nicovault/schema";
-import type { StoredAiConfig } from "@nicovault/schema/ai-config";
 import { Clock, Effect, Option, Predicate, Record, Schedule, Schema, pipe } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import type { HttpClientError } from "effect/http";
@@ -7,10 +6,11 @@ import type { HttpClientError } from "effect/http";
 import { JudgeFailed } from "./judge-failed.ts";
 import { providerOf } from "./provider.ts";
 import { RawAnswer, readAnswer } from "./read-answer.ts";
+import type { AiConfig } from "./stored-ai-config.ts";
 
 type Task = typeof BundledDecisionTask.Type;
 
-type Config = typeof StoredAiConfig.Type;
+type Config = typeof AiConfig.Type;
 
 /** @hime5 extension.system-one-client.patience */
 const PATIENCE = "30 seconds";

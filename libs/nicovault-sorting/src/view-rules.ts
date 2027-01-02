@@ -20,10 +20,18 @@ export const blankView = ({
   updatedAt: NEVER,
 });
 
-export const hasNoRules = ({
+const hasNoRules = ({
   deterministic,
   semantic,
 }: Pick<View, "deterministic" | "semantic">): boolean =>
   Arr.isReadonlyArrayEmpty(semantic) &&
   (Predicate.isTagged(deterministic, "All") || Predicate.isTagged(deterministic, "Any")) &&
   Arr.isReadonlyArrayEmpty(deterministic.items);
+
+/** @hime5 sorting.view-rules.all-videos */
+const ALL_VIDEOS = blankView({ viewId: "all", name: "すべての動画", order: 0 });
+
+export const allVideos = (): View => ALL_VIDEOS;
+
+export const isManual = (view: View): boolean =>
+  view.viewId !== ALL_VIDEOS.viewId && hasNoRules(view);

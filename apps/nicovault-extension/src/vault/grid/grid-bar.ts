@@ -2,11 +2,10 @@ import { EXCLUDED, GRAY_ZONE, MATCHED, PENDING } from "@nicovault/schema";
 import type { ViewBucket } from "@nicovault/schema";
 import { Array as Arr, pipe } from "effect";
 
+import type { Showing } from "#/vault/catalog/index.ts";
 import { pressed } from "#/vault/controls/index.ts";
 import { PageMessage } from "#/vault/session/index.ts";
 import type { Content, PageHtml } from "#/vault/session/index.ts";
-import { handExcluded } from "#/vault/showing.ts";
-import type { Showing } from "#/vault/showing.ts";
 
 type Box = ReturnType<PageHtml["div"]["attr"]>;
 
@@ -34,7 +33,7 @@ const tabsOf = (showed: Showing): readonly Readonly<{ value: Bucket; count: numb
     { value: MATCHED, count: result[MATCHED].length, isShown: true },
     { value: GRAY_ZONE, count: result[GRAY_ZONE].length, isShown: asksModel(showed) },
     { value: PENDING, count: result[PENDING].length, isShown: asksModel(showed) },
-    { value: EXCLUDED, count: handExcluded(showed).length, isShown: false },
+    { value: EXCLUDED, count: result[EXCLUDED].length, isShown: false },
   ] as const;
   return pipe(
     counts,

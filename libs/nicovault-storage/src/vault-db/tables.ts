@@ -18,6 +18,11 @@ export const StoreName = Schema.Literals([
 
 const [videos, predicates, views, verdicts, overrides] = StoreName.literals;
 
+/** @hime5 storage.tables.change */
+export type Change =
+  | Readonly<{ _tag: "Put"; store: typeof StoreName.Type; key: IDBValidKey; value: unknown }>
+  | Readonly<{ _tag: "Delete"; store: typeof StoreName.Type; key: IDBValidKey }>;
+
 export type Table<Row> = Readonly<{
   store: typeof StoreName.Type;
   schema: Schema.Codec<Row, unknown>;

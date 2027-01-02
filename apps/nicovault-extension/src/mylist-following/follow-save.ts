@@ -1,8 +1,8 @@
 import { exclusively } from "@nicovault/storage/exclusively";
-import { Array as Arr, Effect, Option, Order, Schema, pipe } from "effect";
+import { Array as Arr, Effect, Option, Order, Predicate, pipe } from "effect";
 
 import { isFollowingMylist } from "./follow-mylist.ts";
-import { LOGGED_OUT, MylistRefused, register, unregister } from "./own-mylist.ts";
+import { register, unregister } from "./own-mylist.ts";
 import { noteChange, settleChange, waitingChanges } from "./waiting-changes.ts";
 import type { Change } from "./waiting-changes.ts";
 
@@ -11,31 +11,29 @@ const LOCK = "nicovault-mylist";
 
 /** @hime5 extension.follow-save.texts */
 const TEXTS: Readonly<Record<string, string>> = {
-  [LOGGED_OUT]:
+  loggedOut:
     "ニコニコにログインしていないので、マイリストには入っていません。ログイン後に自動で入ります",
-  REACHED_LIMIT_BY_USER: "マイリストの上限に達しているので、Vault だけに保存しました",
-  CREATE_LIMIT_EXCEEDED: "マイリストの数が上限に達しているので、Vault だけに保存しました",
+  itemsFull: "マイリストの上限に達しているので、Vault だけに保存しました",
+  mylistsFull: "マイリストの数が上限に達しているので、Vault だけに保存しました",
 };
 
 /** @hime5 extension.follow-save.passing-text */
 const PASSING_TEXT = "マイリストに反映できませんでした。次にニコニコを開いたときにやり直します";
 
-const isRefusal = Schema.is(MylistRefused);
-
 /** @hime5 extension.follow-save.trouble */
 type Trouble = Readonly<{ text: string; isPassing: boolean }>;
 
-const troubleOf = (error: Readonly<{ message: string }>): Trouble => {
-  if (!isRefusal(error)) {
+const troubleOf = (error: Effect.Error<ReturnType<typeof register>>): Trouble => {
+  if (!Predicate.isTagged(error, "NiconicoFailed")) {
     return { text: `マイリストに反映できませんでした: ${error.message}`, isPassing: false };
   }
-  const { code, isPassing } = error;
+  const { code, isPassing, reason } = error;
   const unknown = pipe(
     Option.some(PASSING_TEXT),
     Option.filter(() => isPassing),
     Option.getOrElse(() => `マイリストに反映できませんでした: ${code}`),
   );
-  return { text: TEXTS[code] ?? unknown, isPassing };
+  return { text: TEXTS[reason] ?? unknown, isPassing };
 };
 
 const followed = Effect.fn(function* followed(change: Change) {

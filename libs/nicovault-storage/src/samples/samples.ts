@@ -1,7 +1,6 @@
 import { Effect, Layer, PubSub, Ref, Stream } from "effect";
 
 import { ExtensionArea } from "#/extension-area/index.ts";
-import { vaultDbLayer } from "#/vault-db/index.ts";
 
 /** @hime5 storage.fresh-vault-fixture.memory-area */
 const memoryArea = Layer.effect(
@@ -32,8 +31,5 @@ const emptied = Effect.callback<string>((resume) => {
   });
 });
 
-/** @hime5 storage.fresh-vault-fixture.fresh-vault */
-export const freshVault = Layer.effectDiscard(emptied).pipe(
-  Layer.provideMerge(memoryArea),
-  (before) => vaultDbLayer.pipe(Layer.provideMerge(before)),
-);
+/** @hime5 storage.samples.fresh-origin */
+export const freshOrigin = Layer.effectDiscard(emptied).pipe(Layer.provideMerge(memoryArea));

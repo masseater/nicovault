@@ -3,7 +3,7 @@ import { Clock, Effect, Option, Schema, Stream, pipe } from "effect";
 import { exclusively } from "#/exclusively/index.ts";
 import { storedValue } from "#/extension-area/index.ts";
 import type { ExtensionArea } from "#/extension-area/index.ts";
-import { VIDEOS, rowOf } from "#/vault-db/index.ts";
+import { VaultDb } from "#/vault-db/index.ts";
 
 /** @hime5 storage.plays.key */
 const KEY = "plays";
@@ -15,7 +15,8 @@ const stored = storedValue(KEY, Schema.Record(Schema.String, Schema.Int));
 const orNone = Option.getOrElse((): Readonly<Record<string, number>> => ({}));
 
 export const notePlay = Effect.fn(function* notePlay(videoId: string) {
-  const video = yield* rowOf(VIDEOS, videoId);
+  const { videos } = yield* VaultDb;
+  const video = yield* videos.row(videoId);
   if (Option.isNone(video)) {
     return;
   }

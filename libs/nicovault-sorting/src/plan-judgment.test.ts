@@ -11,7 +11,7 @@ import {
 } from "#/samples/index.ts";
 
 import { searchableVideo } from "./evaluate-expr.ts";
-import { evaluateView, indexVerdicts } from "./evaluate-view.ts";
+import { bucketed, indexVerdicts } from "./evaluate-view.ts";
 import { mintApprovalTicket, planJudgment } from "./plan-judgment.ts";
 
 /** @hime5 sorting.plan-judgment-test.clef-flash-context */
@@ -58,7 +58,7 @@ const planFor = ({ answered = [], questions, videos }: Source): ReturnType<typeo
   const pool = Arr.makeBy(videos, (index) =>
     searchableVideo(sampleVideo({ videoId: `sm${String(index)}` })),
   );
-  const { pending } = evaluateView({
+  const { pending } = bucketed({
     view,
     videos: pool,
     verdicts: indexVerdicts(answered),

@@ -1,11 +1,3 @@
-export {
-  ImportJob,
-  ImportRequest,
-  LIKES_VIEW,
-  MYLIST_PREFIX,
-  isGoingOn,
-  nameOf,
-  viewIdOf,
-} from "./import-job.ts";
-export type { Job } from "./import-job.ts";
+export { ImportJob, ImportRequest } from "./import-job.ts";
+export { isFromMylist, listFor } from "./imported-list.ts";
 export { storedJob } from "./stored-job.ts";

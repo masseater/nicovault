@@ -1,8 +1,7 @@
-export { foldText } from "./clean-text.ts";
-export { searchableVideo } from "./evaluate-expr.ts";
-export { evaluateView, indexVerdicts, verdictOf } from "./evaluate-view.ts";
-export { lacksDetails, mergeVideo } from "./merge-video.ts";
-export { recordFromListItem, recordFromWatch } from "./normalize.ts";
+export { evaluateView, isJudged } from "./evaluated.ts";
+export { foldText } from "./fold-text.ts";
+export { lacksDetails } from "./lacks-details.ts";
 export { approvedTasks, mintApprovalTicket, planJudgment } from "./plan-judgment.ts";
 export { computePredicateHash } from "./predicate-hash.ts";
-export { blankView, hasNoRules } from "./view-rules.ts";
+export { searchEvaluated } from "./searched.ts";
+export { allVideos, blankView, isManual } from "./view-rules.ts";

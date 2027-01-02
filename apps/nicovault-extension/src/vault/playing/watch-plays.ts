@@ -1,4 +1,4 @@
-import { watchPlays } from "@nicovault/storage";
+import { Vault } from "@nicovault/storage";
 import { Clock, Effect, Stream } from "effect";
 
 import { WatchPlays } from "#/vault/session/index.ts";
@@ -10,7 +10,7 @@ import type { Plays } from "#/vault/session/index.ts";
  */
 export const watchPlaysLayer = WatchPlays.toLayer(
   Effect.gen(function* watching() {
-    const plays = yield* watchPlays;
+    const { plays } = yield* Vault;
     const openedAt = yield* Clock.currentTimeMillis;
     return (): Stream.Stream<Plays> =>
       plays.pipe(

@@ -1,2 +1,1 @@
-export { pageLayer } from "./page-layer.ts";
-export { VaultPage } from "./vault-page.ts";
+export { vaultPageLayer } from "./page-layer.ts";

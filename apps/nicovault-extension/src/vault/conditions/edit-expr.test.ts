@@ -1,7 +1,6 @@
-import { Option } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { addRow, completed, negated, removeRow, replaceRow } from "./edit-expr.ts";
+import { addRow, negated, removeRow, replaceRow, withoutBlanks } from "./edit-expr.ts";
 import type { Expr } from "./edit-expr.ts";
 
 const tag = (value: string): Expr => ({ _tag: "Tag", value, mode: "exact", lockedOnly: false });
@@ -41,7 +40,7 @@ describe("editing a condition tree", () => {
   it("leaves out rows that are not filled in yet", () => {
     const half = addRow(NESTED, [], tag(" "));
 
-    expect(completed(half)).toStrictEqual(Option.some(NESTED));
-    expect(completed(tag(""))).toStrictEqual(Option.none());
+    expect(withoutBlanks(half)).toStrictEqual(NESTED);
+    expect(withoutBlanks(tag(""))).toStrictEqual({ _tag: "All", items: [] });
   });
 });

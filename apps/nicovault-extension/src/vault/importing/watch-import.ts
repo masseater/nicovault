@@ -1,10 +1,14 @@
 import type { ExtensionArea } from "@nicovault/storage/extension-area";
-import { Effect, Stream } from "effect";
+import { Effect, Schema, Stream } from "effect";
 import type { Option } from "effect";
+import { Query } from "effect/ui";
 
-import { storedJob } from "#/importing/index.ts";
-import type { Job } from "#/importing/index.ts";
-import { WatchImport } from "#/vault/session/index.ts";
+import { ImportJob, storedJob } from "#/importing/index.ts";
+
+/** @stability experimental */
+export class WatchImport extends Query.StreamService<WatchImport>()("nicovault/WatchImport", {
+  success: Schema.Option(ImportJob),
+}) {}
 
 /**
  * @hime5 extension.watch-import.watch-import-layer
@@ -13,7 +17,7 @@ import { WatchImport } from "#/vault/session/index.ts";
 export const watchImportLayer = WatchImport.toLayer(
   Effect.context<ExtensionArea>().pipe(
     Effect.map(
-      (context) => (): Stream.Stream<Option.Option<Job>> =>
+      (context) => (): Stream.Stream<Option.Option<typeof ImportJob.Type>> =>
         storedJob.values.pipe(Stream.provideContext(context), Stream.orDie),
     ),
   ),

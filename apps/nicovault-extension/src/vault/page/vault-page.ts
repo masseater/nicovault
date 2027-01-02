@@ -3,10 +3,10 @@ import { AsyncResult } from "effect/reactivity";
 import { Subscription } from "effect/ui";
 import { HtmlSubscription } from "effect/ui/html";
 
-import { RefreshVault, importRequests } from "#/vault/importing/index.ts";
-import { ChangeVault } from "#/vault/lists/index.ts";
-import { FIRST_MODEL, PageMessage, VaultPageDef } from "#/vault/session/index.ts";
+import { importRequests } from "#/vault/importing/index.ts";
+import { PageMessage, VaultPageDef } from "#/vault/session/index.ts";
 
+import { FIRST_MODEL } from "./first-model.ts";
 import { PageFrame } from "./page-frame.ts";
 import { pageUpdates } from "./page-updates.ts";
 import { SHORTCUTS } from "./shortcuts.ts";
@@ -16,11 +16,7 @@ import { SHORTCUTS } from "./shortcuts.ts";
  * @stability experimental
  */
 export const VaultPage = VaultPageDef.make({
-  init: (step) =>
-    step
-      .set(FIRST_MODEL)
-      .run(ChangeVault.make({ change: { _tag: "Project" } }))
-      .run(RefreshVault.make({})),
+  init: () => FIRST_MODEL,
   subscriptions: () => [
     Subscription.make(
       "import-requests",

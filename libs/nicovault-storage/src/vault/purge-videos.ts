@@ -1,6 +1,6 @@
 import { Array as Arr, Effect, pipe } from "effect";
 
-import { OVERRIDES, VERDICTS, VIDEOS, VaultDb, commitUndoably, deletes } from "#/vault-db/index.ts";
+import { VaultDb } from "#/vault-db/index.ts";
 
 import { projectWhileLocked } from "./project-saved-ids.ts";
 import { inWriteLock } from "./write-lock.ts";
@@ -15,16 +15,16 @@ const isOfVideos =
     );
 
 export const purgeVideos = Effect.fn(function* purgeVideos(videoIds: readonly string[]) {
-  const database = yield* VaultDb;
+  const { commitUndoably, overrides, verdicts, videos } = yield* VaultDb;
   const purged: ReadonlySet<IDBValidKey> = new Set(videoIds);
-  const verdicts = yield* database.keys(VERDICTS.store);
-  const overrides = yield* database.keys(OVERRIDES.store);
+  const judged = yield* verdicts.keys;
+  const placed = yield* overrides.keys;
   const ofVideos = (keys: readonly IDBValidKey[]): readonly IDBValidKey[] =>
     pipe(keys, Arr.filter(isOfVideos(purged)));
   const undo = yield* commitUndoably([
-    ...deletes(VIDEOS, videoIds),
-    ...deletes(VERDICTS, ofVideos(verdicts)),
-    ...deletes(OVERRIDES, ofVideos(overrides)),
+    ...videos.deletes(videoIds),
+    ...verdicts.deletes(ofVideos(judged)),
+    ...overrides.deletes(ofVideos(placed)),
   ]);
   yield* projectWhileLocked();
   return undo;

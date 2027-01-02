@@ -1,11 +1,13 @@
 import type { VideoRecord } from "@nicovault/schema";
-import { markGone, refreshVideos, videosLackingDetails } from "@nicovault/storage";
+import { Vault } from "@nicovault/storage";
 import { Clock, Duration, Effect, Ref, Stream, pipe } from "effect";
 
-import type { Job } from "#/importing/index.ts";
-import { fetchVideo, isHeld } from "#/niconico/index.ts";
+import type { ImportJob } from "#/importing/index.ts";
+import { Niconico } from "#/niconico/index.ts";
 
 import { ImportHeld } from "./import-held.ts";
+
+type Job = typeof ImportJob.Type;
 
 /** @hime5 extension.read-details.at-once */
 const AT_ONCE = 2;
@@ -36,11 +38,12 @@ const joined = (known: Details, found: Details): Details => ({
 });
 
 const detailsOf = Effect.fn(function* detailsOf(videoId: string) {
-  const found = yield* fetchVideo(videoId).pipe(
+  const niconico = yield* Niconico;
+  const found = yield* niconico.video(videoId).pipe(
     Effect.map((video): Details => ({ ...NOTHING, videos: [video] })),
     Effect.catchTag("VideoGone", () => Effect.succeed<Details>({ ...NOTHING, gone: [videoId] })),
     Effect.catchIf(
-      (error) => !isHeld(error),
+      ({ isHeld }) => !isHeld,
       () => Effect.succeed<Details>({ ...NOTHING, unread: ONE }),
     ),
     Effect.mapError(() => ImportHeld.make({})),
@@ -50,9 +53,10 @@ const detailsOf = Effect.fn(function* detailsOf(videoId: string) {
 });
 
 const keptFrom = Effect.fn(function* keptFrom(buffer: Ref.Ref<Details>) {
+  const { videos: saved } = yield* Vault;
   const { gone, videos } = yield* Ref.getAndSet(buffer, NOTHING);
-  yield* refreshVideos(videos);
-  yield* markGone(gone);
+  yield* saved.refresh(videos);
+  yield* saved.markGone(gone);
 });
 
 const secondsFor = (left: number, done: number, elapsed: number): number =>
@@ -74,7 +78,8 @@ const counted =
 export const readDetails = Effect.fn(function* readDetails<Failure, Needs>(
   note: (change: (job: Job) => Job) => Effect.Effect<void, Failure, Needs>,
 ) {
-  const videoIds = yield* videosLackingDetails;
+  const { videos: saved } = yield* Vault;
+  const videoIds = yield* saved.lackingDetails;
   const total = videoIds.length;
   const startedAt = yield* Clock.currentTimeMillis;
   const buffer = yield* Ref.make(NOTHING);

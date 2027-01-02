@@ -5,7 +5,9 @@ This workspace is the browser extension: the content script for Niconico, the se
 - `src/content/` runs on Niconico pages. Do not import the settings of the decision models or `src/judge/` there.
 - Draw the page with Effect UI and the parts of `@r_masseater/dorvelin`, and keep their look in `src/vault/styles.css`.
 - Niconico changes its markup without notice. Find its elements by `data-element-name` and links, not by class names.
-- Each directory under `src/` and `src/vault/` is one feature, and the others import it only through its `index.ts`. A file directly under `src/vault/` is shared by several features.
+- Each directory under `src/` and `src/vault/` is one feature, and the others import it only through its `index.ts`. A file directly under `src/vault/` is shared by several features. A directory inside a feature belongs to that feature alone.
+- Decide what an `index.ts` exports from what a caller wants done. Do not export a stored value, a command, a query, an error or a limit for another module to combine; export the service or the part that combines them.
+- `Niconico`, `MylistFollowing` and `Judge` are the only ways to reach Niconico, its mylists and the decision models. Requests, permissions and stored settings stay inside them.
 - Scripts talk to the service worker only through `tellWorker`, `askViews` and `askPlace` of `src/worker-protocol/`.
-- A feature of the vault page exports its parts, its updates and its layer. `src/vault/page/` puts them together, and no feature imports `src/vault/page/`.
-- `src/vault/session/` holds the model, the messages and the queries of the page. Do not import a feature there.
+- A feature of the vault page exports its parts, its updates and its layer, one of each. A dialog or a panel with its own messages and queries is a component that reports through its events. `src/vault/page/` puts the features together, and no feature imports `src/vault/page/`.
+- `src/vault/session/` holds the model, the messages and the queries that several features share. Do not import a feature there.

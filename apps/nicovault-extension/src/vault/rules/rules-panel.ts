@@ -1,11 +1,10 @@
 import { ALL_VIDEOS } from "#/vault/catalog/index.ts";
-import type { View } from "#/vault/catalog/index.ts";
-import { ConditionEditor, poolOf } from "#/vault/conditions/index.ts";
+import type { Showing, View } from "#/vault/catalog/index.ts";
+import { ConditionEditor } from "#/vault/conditions/index.ts";
 import { IconButton } from "#/vault/controls/index.ts";
-import { GateBar } from "#/vault/judging/index.ts";
+import { GateBar } from "#/vault/rules/judging/index.ts";
 import { PageMessage } from "#/vault/session/index.ts";
 import type { Content, PageHtml } from "#/vault/session/index.ts";
-import type { Showing } from "#/vault/showing.ts";
 
 import { Bindings } from "./bindings.ts";
 
@@ -35,7 +34,7 @@ export const RulesPanel = (html: PageHtml, showed: Showing): readonly Content[] 
   const labels = labelsFor(view);
   const conditions = ConditionEditor({
     html,
-    pool: poolOf(snapshot.videos),
+    videos: snapshot.videos,
     root: view.deterministic,
     adder: labels.condition,
     onChange: (deterministic) => PageMessage.EditedView({ view: { ...view, deterministic } }),

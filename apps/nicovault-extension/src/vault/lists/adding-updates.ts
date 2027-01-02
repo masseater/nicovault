@@ -1,9 +1,10 @@
 import { Option, String as Str, Struct } from "effect";
 
-import { NOTHING_SELECTED, VaultPageDef } from "#/vault/session/index.ts";
+import { VaultPageDef } from "#/vault/session/index.ts";
 
 import { ChangeVault } from "./change-vault.ts";
 import { create, place, purge } from "./edits.ts";
+import { NOTHING_SELECTED } from "./nothing-selected.ts";
 
 const isBrowsing = ({ text }: Readonly<{ text: string }>): boolean => Str.isEmpty(text);
 

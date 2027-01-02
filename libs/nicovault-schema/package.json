@@ -8,8 +8,7 @@
     "#/*": "./src/*"
   },
   "exports": {
-    ".": "./src/index.ts",
-    "./ai-config": "./src/ai-config.ts"
+    ".": "./src/index.ts"
   },
   "dependencies": {
     "effect": "catalog:stack"

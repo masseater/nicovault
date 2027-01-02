@@ -1,6 +1,6 @@
 import { layer } from "@effect/vitest";
 import { ExtensionArea } from "@nicovault/storage/extension-area";
-import { freshVault } from "@nicovault/storage/samples";
+import { freshOrigin } from "@nicovault/storage/samples";
 import { Effect } from "effect";
 import { TestClock } from "effect/testing";
 import { expect } from "vite-plus/test";
@@ -8,7 +8,7 @@ import { expect } from "vite-plus/test";
 import { followMylist, isFollowingMylist } from "./follow-mylist.ts";
 import { noteChange, settleChange, waitingChanges } from "./waiting-changes.ts";
 
-layer(freshVault, { buildPerTest: true })("the changes that wait for the mylist", (it) => {
+layer(freshOrigin, { buildPerTest: true })("the changes that wait for the mylist", (it) => {
   it.effect("holds the latest change of a video until that one is settled", () =>
     Effect.gen(function* held() {
       yield* noteChange("sm9", true);

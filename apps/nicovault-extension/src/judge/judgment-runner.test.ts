@@ -3,13 +3,13 @@ import { ALL_PENDING } from "@nicovault/schema";
 import type { BundledDecisionTask } from "@nicovault/schema";
 import { mintApprovalTicket } from "@nicovault/sorting";
 import { hashOf } from "@nicovault/sorting/samples";
-import { watchSnapshots } from "@nicovault/storage";
-import { writeAiConfig } from "@nicovault/storage/ai-config";
+import { Vault } from "@nicovault/storage";
 import { Option, Array as Arr, Deferred, Effect, Fiber, Redacted, Ref, Stream, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { FakeJudge, judgeLayer } from "./fake-judge.fixture.ts";
+import { FakeJudge, fakeJudge } from "./fake-judge.fixture.ts";
 import { runApprovedBatch } from "./judgment-runner.ts";
+import { storedConfig } from "./stored-ai-config.ts";
 
 /** @hime5 nicovault-extension.judge.judgment-runner-test.nothing */
 const NOTHING = Option.getOrNull(Option.none());
@@ -35,7 +35,7 @@ const JEV_TASK: typeof BundledDecisionTask.Type = {
 };
 
 /** @hime5 extension.judgment-runner-test.keys-stored */
-const keysStored = writeAiConfig({
+const keysStored = storedConfig.write({
   cloudflare: { accountId: "0123456789abcdef0123456789abcdef", apiToken: Redacted.make(SECRET) },
   typesafe: { apiKey: Redacted.make(SECRET) },
   concurrency: 1,
@@ -48,7 +48,8 @@ const run = Effect.fn(function* run(tasks: readonly (typeof BundledDecisionTask.
 });
 
 /** @hime5 extension.judgment-runner-test.stored-answers */
-const storedAnswers = watchSnapshots.pipe(
+const storedAnswers = Vault.pipe(
+  Effect.map(({ snapshots }) => snapshots),
   Stream.unwrap,
   Stream.runHead,
   Effect.flatMap(Effect.fromOption),
@@ -60,7 +61,7 @@ const storedAnswers = watchSnapshots.pipe(
   ),
 );
 
-layer(judgeLayer, { buildPerTest: true })("runApprovedBatch", (it) => {
+layer(fakeJudge, { buildPerTest: true })("runApprovedBatch", (it) => {
   it.effect(
     "asks once for every missing origin and sends nothing when refused",
     Effect.fn(function* refused() {
@@ -107,7 +108,7 @@ layer(judgeLayer, { buildPerTest: true })("runApprovedBatch", (it) => {
   );
 });
 
-layer(judgeLayer, { buildPerTest: true })("runApprovedBatch stopping", (it) => {
+layer(fakeJudge, { buildPerTest: true })("runApprovedBatch stopping", (it) => {
   it.effect(
     "aborts the request in flight when the run is interrupted",
     Effect.fn(function* aborted() {

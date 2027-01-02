@@ -27,6 +27,17 @@ export const noticeUpdates = {
       .evolve({ notice: Option.some({ text: "元に戻しました", canUndo: false }) })
       .run(ExpireNotice.make({})),
   ),
+  RestoredBackup: VaultPageDef.update("RestoredBackup", (step, { count }) =>
+    step
+      .evolve({
+        drafts: {},
+        notice: Option.some({
+          text: `${count.toLocaleString()} 件の動画を読み込みました`,
+          canUndo: false,
+        }),
+      })
+      .run(ExpireNotice.make({})),
+  ),
   HeldNotice: VaultPageDef.update("HeldNotice", (step) =>
     step.run(Command.interrupt(ExpireNotice)),
   ),

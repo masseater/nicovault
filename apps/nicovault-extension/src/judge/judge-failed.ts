@@ -13,6 +13,7 @@ export class JudgeFailed extends taggedError<JudgeFailed, { readonly brand: uniq
       "busy",
       "unreachable",
       "unreadable",
+      "unsaved",
     ]),
   },
 ) {}

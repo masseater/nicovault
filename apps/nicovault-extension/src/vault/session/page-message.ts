@@ -8,15 +8,13 @@ import {
 import { Predicate, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 
-import { ImportRequest } from "#/importing/index.ts";
-
 /** @hime5 extension.page-message.draft-view */
 export const DraftView = Schema.declare((value: unknown): value is typeof ViewDefinition.Type =>
   Predicate.hasProperty(value, "viewId"),
 );
 
 /** @hime5 extension.page-message.dialog-name */
-export const DialogName = Schema.Literals(["predicate", "import", "options", "settings"]);
+export const DialogName = Schema.Literals(["predicate", "import", "options"]);
 
 /** @hime5 extension.page-message.adding */
 export const Adding = Schema.Struct({ videoIds: Schema.Array(VideoId), text: Schema.String });
@@ -57,7 +55,6 @@ export const PageMessage = UiSchema.TaggedEnum({
   },
   PurgedVideos: { videoIds: Schema.Array(VideoId) },
   DraggedOver: { viewId: Schema.String },
-  ControlledImport: { request: ImportRequest },
   EditedView: { view: DraftView },
   ReorderedViews: { views: Schema.Array(ViewDefinition) },
   ChoseTab: { tab: ViewBucket },
@@ -72,9 +69,6 @@ export const PageMessage = UiSchema.TaggedEnum({
   EndedJudgment: { problem: Schema.String },
   OpenedDialog: { dialog: DialogName },
   ClosedDialog: {},
-  SwitchedFollowing: { follows: Schema.Boolean },
-  ClickedExport: {},
-  ChoseBackup: { files: Schema.Array(Schema.instanceOf(File)) },
   RestoredBackup: { count: Schema.Int },
   DidWork: {},
   FailedWork: { text: Schema.String },

@@ -1,1 +1,1 @@
-export { watchSavedIds, writeSavedIds } from "./saved-ids.ts";
+export { watchSavedIds } from "./saved-ids.ts";
