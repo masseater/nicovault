@@ -1,21 +1,16 @@
-import { Vault, vaultLayer } from "@nicovault/storage";
-import { extensionAreaLayer } from "@nicovault/storage/extension-area";
-import { Effect, Layer, ManagedRuntime, Option, pipe } from "effect";
+import { Vault } from "@nicovault/storage";
+import { Effect, ManagedRuntime, Option, pipe } from "effect";
 
-import { ImportRunner, importRunnerLayer } from "#/background/importing/index.ts";
-import { niconicoLayer } from "#/niconico/index.ts";
+import { ImportRunner } from "#/background/importing/index.ts";
 
 import { answerRequest } from "./answer-request.ts";
+import { FolderKeeper } from "./folder-keeper.ts";
 import { openVault } from "./open-vault.ts";
 import { leftTab, stopPlaying } from "./play-queue.ts";
+import { workerLayer } from "./worker-layer.ts";
 
 /** @hime5 extension.service-worker.runtime */
-const runtime = importRunnerLayer.pipe(
-  Layer.provide(niconicoLayer),
-  Layer.provideMerge(vaultLayer),
-  Layer.provideMerge(extensionAreaLayer),
-  ManagedRuntime.make,
-);
+const runtime = ManagedRuntime.make(workerLayer);
 
 /** @hime5 extension.service-worker.import-again */
 const importAgain = ImportRunner.pipe(
@@ -25,6 +20,9 @@ const importAgain = ImportRunner.pipe(
 
 /** @hime5 extension.service-worker.project-again */
 const projectAgain = Vault.pipe(Effect.flatMap(({ projectSavedIds }) => projectSavedIds));
+
+/** @hime5 extension.service-worker.sync-again */
+const syncAgain = FolderKeeper.pipe(Effect.flatMap(({ syncSoon }) => syncSoon));
 
 /** @hime5 extension.service-worker.no-tab */
 const NO_TAB = -1;
@@ -62,6 +60,7 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 chrome.runtime.onStartup.addListener(() => {
   runtime.runFork(stopPlaying.pipe(Effect.ignore));
   runtime.runFork(projectAgain);
+  runtime.runFork(syncAgain);
 });
 
 chrome.alarms.onAlarm.addListener(() => {

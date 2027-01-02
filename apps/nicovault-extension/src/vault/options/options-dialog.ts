@@ -5,8 +5,8 @@ import { Modal } from "#/vault/controls/index.ts";
 import { SettingsDialog } from "#/vault/options/ai-settings/index.ts";
 
 import { AiOption } from "./ai-option.ts";
-import { BackupOption } from "./backup-option.ts";
 import { FollowingOption } from "./following-option.ts";
+import { KeepingOptions } from "./keeping-options.ts";
 import { OptionsDef } from "./options-def.ts";
 import { OptionsMessage } from "./options-message.ts";
 import { optionsUpdates } from "./options-updates.ts";
@@ -16,7 +16,7 @@ export const Options = OptionsDef.make({
   init: () => ({ showsSettings: false }),
   update: optionsUpdates,
   view: (html, { showsSettings }) => {
-    const { following, status } = html.queries;
+    const { folder, following, status } = html.queries;
     if (!html.props.isOpen) {
       return html.div;
     }
@@ -27,7 +27,7 @@ export const Options = OptionsDef.make({
     const isFollowing = pipe(AsyncResult.value(following), Option.contains(true));
     const children = [
       FollowingOption(html, isFollowing),
-      BackupOption(html),
+      ...KeepingOptions(html, pipe(AsyncResult.value(folder), Option.flatten)),
       AiOption(html, AsyncResult.value(status)),
     ];
     return html.div.children(

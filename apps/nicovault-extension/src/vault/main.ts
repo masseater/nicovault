@@ -6,13 +6,15 @@ import { Digest } from "effect/crypto";
 import { judgeLayer } from "#/judge/index.ts";
 import { mylistFollowingLayer } from "#/mylist-following/index.ts";
 import { niconicoLayer } from "#/niconico/index.ts";
+import { syncedFolderLayer } from "#/synced-folder/index.ts";
 import { vaultPageLayer } from "#/vault/page/index.ts";
 
 /** @hime5 extension.main.vault-layer */
 const storeLayer = vaultLayer.pipe(Layer.provideMerge(extensionAreaLayer));
 
 /** @hime5 extension.main.services-layer */
-const servicesLayer = Layer.mergeAll(judgeLayer, mylistFollowingLayer).pipe(
+const servicesLayer = Layer.mergeAll(judgeLayer, syncedFolderLayer).pipe(
+  Layer.provideMerge(mylistFollowingLayer),
   Layer.provideMerge(Layer.mergeAll(storeLayer, niconicoLayer, Digest.layerWebCrypto)),
 );
 

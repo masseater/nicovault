@@ -41,7 +41,7 @@ layer(vaultLayer.pipe(Layer.provideMerge(freshOrigin)), { buildPerTest: true })(
       Effect.gen(function* secret() {
         yield* configured;
         const { backup } = yield* Vault;
-        const text = yield* backup.write;
+        const text = yield* backup.write({});
 
         expect(text).not.toContain(KEY);
       }),

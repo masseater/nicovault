@@ -210,7 +210,7 @@ layer(freshVault, { buildPerTest: true })("backup", (it) => {
       const vault = yield* Vault;
       yield* filled;
       const before = yield* firstSnapshot;
-      const text = yield* vault.backup.write;
+      const text = yield* vault.backup.write({});
       yield* vault.videos.purge(["sm9", "so10"]).pipe(Effect.asVoid);
       yield* vault.lists.remove("view").pipe(Effect.asVoid);
       yield* vault.judgments.removePredicate(hashOf("a"));
@@ -225,7 +225,7 @@ layer(freshVault, { buildPerTest: true })("backup", (it) => {
     Effect.gen(function* newer() {
       const vault = yield* Vault;
       yield* vault.videos.save([sampleVideo({ savedAt: 1, updatedAt: 1, title: "old" })]);
-      const text = yield* vault.backup.write;
+      const text = yield* vault.backup.write({});
       yield* vault.videos.purge(["sm9"]).pipe(Effect.asVoid);
       yield* vault.videos.save([sampleVideo({ savedAt: 7, updatedAt: 7, title: "new" })]);
       yield* vault.backup.restore(text);

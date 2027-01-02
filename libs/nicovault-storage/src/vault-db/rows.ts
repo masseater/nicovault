@@ -1,6 +1,7 @@
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 
-import type { DatabaseFailed } from "./database-failed.ts";
+import type { DatabaseFailed } from "#/idb-request/index.ts";
+
 import type { Database } from "./database.ts";
 import type { Change, Table } from "./tables.ts";
 

@@ -63,6 +63,11 @@ export const Empty = (html: PageHtml, showed: Showing): Box => {
       tone: "strong",
       onPress: PageMessage.OpenedDialog({ dialog: "import" }),
     }),
+    TextButton({
+      html,
+      label: "同期フォルダから戻す",
+      onPress: PageMessage.TendedFolder({ act: "choose" }),
+    }),
     html.a
       .class("link")
       .attrs({ href: "https://www.nicovideo.jp/", target: "_blank", rel: "noreferrer" })

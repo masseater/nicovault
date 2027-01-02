@@ -6,6 +6,7 @@ import { listFor } from "#/importing/index.ts";
 import { SourceList } from "#/niconico/index.ts";
 import { WorkerRequest, WorkerResponse, answerWith } from "#/worker-protocol/index.ts";
 
+import { FolderKeeper } from "./folder-keeper.ts";
 import { openImport, openVault } from "./open-vault.ts";
 import { placeOf, startPlaying, stopPlaying } from "./play-queue.ts";
 
@@ -57,6 +58,7 @@ const done = Effect.as(Done.make({}));
 
 const handled = Effect.fn(function* handled(request: typeof WorkerRequest.Type, tabId: number) {
   const { answer } = yield* ImportRunner;
+  const { syncSoon } = yield* FolderKeeper;
   const vault = yield* Vault;
   return yield* WorkerRequest.match(request, {
     UpsertCapturedVideo: (captured) => upserted(captured).pipe(done),
@@ -70,6 +72,7 @@ const handled = Effect.fn(function* handled(request: typeof WorkerRequest.Type, 
     FindPlace: ({ videoId }) => placeFor(tabId, videoId),
     StopPlaying: () => stopPlaying.pipe(done),
     NotePlay: ({ videoId }) => vault.notePlay(videoId).pipe(done),
+    SyncFolder: () => syncSoon.pipe(done),
     ControlImport: ({ request: wanted }) => answer(wanted).pipe(done),
   });
 });

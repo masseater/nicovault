@@ -8,7 +8,8 @@ import type {
 import { Array as Arr, Context, Effect, Layer, Option, pipe } from "effect";
 import type { Stream } from "effect";
 
-import type { DatabaseFailed } from "./database-failed.ts";
+import type { DatabaseFailed } from "#/idb-request/index.ts";
+
 import { openedDatabase } from "./database.ts";
 import type { Database } from "./database.ts";
 import { rowsOf } from "./rows.ts";

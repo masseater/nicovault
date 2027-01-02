@@ -20,6 +20,13 @@ export const followMylist = Effect.fn(function* followMylist(follows: boolean) {
   yield* stored.write(follows);
 });
 
+export const adoptFollowing = Effect.fn(function* adoptFollowing(follows: boolean) {
+  const chosen = yield* stored.read;
+  if (Option.isNone(chosen)) {
+    yield* stored.write(follows);
+  }
+});
+
 /** @hime5 extension.follow-mylist.one-by-one */
 const ONE_BY_ONE = { concurrency: 1, discard: true } as const;
 

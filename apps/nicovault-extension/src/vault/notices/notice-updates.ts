@@ -22,6 +22,9 @@ export const noticeUpdates = {
       .evolve({ notice: Option.some({ text, canUndo: false }) })
       .run(Command.interrupt(ExpireNotice)),
   ),
+  Told: VaultPageDef.update("Told", (step, { text }) =>
+    step.evolve({ notice: Option.some({ text, canUndo: false }) }).run(ExpireNotice.make({})),
+  ),
   Undone: VaultPageDef.update("Undone", (step) =>
     step
       .evolve({ notice: Option.some({ text: "元に戻しました", canUndo: false }) })

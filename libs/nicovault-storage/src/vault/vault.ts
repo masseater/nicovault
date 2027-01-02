@@ -1,5 +1,6 @@
 import type {
   PredicateSpec,
+  VaultBackup,
   VaultSnapshot,
   VerdictRecord,
   VideoRecord,
@@ -24,6 +25,8 @@ export type Done<Value = void> = Effect.Effect<Value, VaultFailed>;
 /** @hime5 storage.vault.undo */
 export type Undo = Done<Ids>;
 
+export type Settings = Pick<typeof VaultBackup.Type, "followsMylist">;
+
 /** @hime5 storage.vault.choice */
 type Choice = Pick<View, "viewId" | "name"> & Readonly<{ isInside: boolean }>;
 
@@ -33,6 +36,7 @@ export class Vault extends Context.Service<
     snapshots: Stream.Stream<typeof VaultSnapshot.Type, VaultFailed>;
     plays: Stream.Stream<Readonly<Record<string, number>>, VaultFailed>;
     notePlay: (videoId: string) => Done;
+    changes: Stream.Stream<string, VaultFailed>;
     projectSavedIds: Done;
     videos: Readonly<{
       save: (videos: readonly Video[]) => Done;
@@ -57,6 +61,9 @@ export class Vault extends Context.Service<
       removePredicate: (predicateHash: string) => Done;
       saveVerdicts: (verdicts: readonly (typeof VerdictRecord.Type)[]) => Done;
     }>;
-    backup: Readonly<{ write: Done<string>; restore: (text: string) => Done<number> }>;
+    backup: Readonly<{
+      write: (settings: Settings) => Done<string>;
+      restore: (text: string) => Done<Readonly<{ count: number; settings: Settings }>>;
+    }>;
   }>
 >()("@nicovault/storage/vault/vault") {}

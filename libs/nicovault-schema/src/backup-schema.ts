@@ -17,4 +17,6 @@ export const VaultBackup = Schema.Struct({
   views: Schema.Array(ViewDefinition),
   verdicts: Schema.Array(VerdictRecord),
   overrides: Schema.Array(OverrideRecord),
+  plays: Schema.optional(Schema.Record(Schema.String, Schema.Int)),
+  followsMylist: Schema.optional(Schema.Boolean),
 });

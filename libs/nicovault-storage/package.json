@@ -11,6 +11,7 @@
     ".": "./src/vault/index.ts",
     "./exclusively": "./src/exclusively/index.ts",
     "./extension-area": "./src/extension-area/index.ts",
+    "./kept-folder": "./src/kept-folder/index.ts",
     "./saved-ids": "./src/saved-ids/index.ts",
     "./samples": "./src/samples/index.ts"
   },

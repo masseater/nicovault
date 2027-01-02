@@ -1,5 +1,6 @@
 import { Option } from "effect";
 
+import { folderUpdates } from "#/vault/folder/index.ts";
 import { gridUpdates } from "#/vault/grid/index.ts";
 import { homeUpdates } from "#/vault/home/index.ts";
 import { listUpdates } from "#/vault/lists/index.ts";
@@ -14,6 +15,7 @@ import { VaultPageDef } from "#/vault/session/index.ts";
  * @stability experimental
  */
 export const pageUpdates = {
+  ...folderUpdates,
   ...gridUpdates,
   ...homeUpdates,
   ...listUpdates,

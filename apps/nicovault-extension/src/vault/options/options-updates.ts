@@ -13,6 +13,9 @@ export const optionsUpdates = {
   SwitchedFollowing: OptionsDef.update("SwitchedFollowing", (step, { follows }) =>
     step.run(FollowMylist.make({ follows })),
   ),
+  TendedFolder: OptionsDef.update("TendedFolder", (step, { act }) =>
+    step.emit(OptionsEvents.TendedFolder({ act })),
+  ),
   ClickedExport: OptionsDef.update("ClickedExport", (step) => step.run(ExportVault.make({}))),
   ChoseBackup: OptionsDef.update("ChoseBackup", (step, { files }) =>
     pipe(

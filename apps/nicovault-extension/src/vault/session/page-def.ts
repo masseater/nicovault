@@ -1,5 +1,6 @@
 import { Html } from "effect/ui/html";
 
+import { WatchFolder } from "./folder-query.ts";
 import { PageMessage } from "./page-message.ts";
 import { PageModel } from "./page-model.ts";
 import { WatchPlays } from "./plays-query.ts";
@@ -15,6 +16,7 @@ export const VaultPageDef = Html.component({
   message: PageMessage,
   queries: {
     vault: { query: WatchVault, args: () => ({}) },
+    folder: { query: WatchFolder, args: () => ({}) },
     plays: { query: WatchPlays, args: () => ({}) },
   },
 });

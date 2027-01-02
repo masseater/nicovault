@@ -1,8 +1,10 @@
-import { Vault } from "@nicovault/storage";
+import type { Vault } from "@nicovault/storage";
 import { Clock, Effect } from "effect";
 import { Command } from "effect/ui";
 import { HtmlFiles } from "effect/ui/html";
 
+import { writeBackup } from "#/backup/index.ts";
+import type { MylistFollowing } from "#/mylist-following/index.ts";
 import { DAY_FORMAT } from "#/vault/shown-values.ts";
 
 import { OptionsMessage } from "./options-message.ts";
@@ -18,11 +20,11 @@ export class ExportVault extends Command.Service<ExportVault>()("nicovault/Expor
  * @stability experimental
  */
 export const exportVaultLayer = ExportVault.toLayer(
-  Vault.pipe(
-    Effect.map(({ backup }) =>
+  Effect.context<Vault | MylistFollowing>().pipe(
+    Effect.map((context) =>
       Effect.fn(
         function* exported() {
-          const text = yield* backup.write;
+          const text = yield* writeBackup().pipe(Effect.provideContext(context));
           const exportedAt = yield* Clock.currentTimeMillis;
           const file = new File([text], `nicovault-${DAY_FORMAT.format(exportedAt)}.json`, {
             type: "application/json",

@@ -5,8 +5,10 @@ import { Clock, Effect, Option, Schema, pipe } from "effect";
 import { VaultDb } from "#/vault-db/index.ts";
 import type { Rows } from "#/vault-db/index.ts";
 
+import { readPlays, restorePlays } from "./plays.ts";
 import { projectWhileLocked } from "./project-saved-ids.ts";
 import { readSnapshot } from "./snapshot.ts";
+import type { Settings } from "./vault.ts";
 import { inWriteLock } from "./write-lock.ts";
 
 /** @hime5 storage.backup.format */
@@ -15,10 +17,17 @@ const FORMAT = 1;
 /** @hime5 storage.backup.backup-json */
 const BackupJson = Schema.fromJsonString(VaultBackup);
 
-export const exportBackup = Effect.fn(function* exportBackup() {
+export const exportBackup = Effect.fn(function* exportBackup(settings: Settings) {
   const exportedAt = yield* Clock.currentTimeMillis;
   const rows = yield* readSnapshot();
-  return yield* Schema.encodeEffect(BackupJson)({ ...rows, formatVersion: FORMAT, exportedAt });
+  const plays = yield* readPlays;
+  return yield* Schema.encodeEffect(BackupJson)({
+    ...rows,
+    ...settings,
+    plays,
+    formatVersion: FORMAT,
+    exportedAt,
+  });
 });
 
 const fresher = Effect.fn(function* fresher<Row>(
@@ -59,9 +68,8 @@ const restoredVideo = Effect.fn(function* restoredVideo(saved: typeof VideoRecor
   );
 });
 
-export const restoreBackup = Effect.fn(function* restoreBackup(text: string) {
+const restoreRows = Effect.fn(function* restoreRows(backup: typeof VaultBackup.Type) {
   const database = yield* VaultDb;
-  const backup = yield* Schema.decodeEffect(BackupJson)(text);
   const videos = yield* Effect.forEach(backup.videos, restoredVideo, { concurrency: 1 });
   const views = yield* fresher(database.views, ({ updatedAt }) => updatedAt, backup.views);
   const verdicts = yield* fresher(
@@ -89,3 +97,11 @@ export const restoreBackup = Effect.fn(function* restoreBackup(text: string) {
   yield* projectWhileLocked();
   return videos.length;
 }, inWriteLock);
+
+export const restoreBackup = Effect.fn(function* restoreBackup(text: string) {
+  const backup = yield* Schema.decodeEffect(BackupJson)(text);
+  const { followsMylist, plays = {} } = backup;
+  const count = yield* restoreRows(backup);
+  yield* restorePlays(plays);
+  return { count, settings: { followsMylist } };
+});
