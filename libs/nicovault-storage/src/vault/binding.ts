@@ -2,9 +2,9 @@ import { Effect } from "effect";
 import type { Context } from "effect";
 
 import type { ExtensionArea } from "#/extension-area/index.ts";
-import type { Change, VaultDb } from "#/vault-db/index.ts";
 
 import { undoEdit } from "./undo-edit.ts";
+import type { Change, VaultDb } from "./vault-db/index.ts";
 import { VaultFailed } from "./vault-failed.ts";
 import type { Done, Undo } from "./vault.ts";
 

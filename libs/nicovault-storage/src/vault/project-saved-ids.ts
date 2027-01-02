@@ -1,8 +1,8 @@
 import { Array as Arr, Effect, Order, String as Str, pipe } from "effect";
 
 import { storedIds } from "#/stored-ids.ts";
-import { VaultDb } from "#/vault-db/index.ts";
 
+import { VaultDb } from "./vault-db/index.ts";
 import { inWriteLock } from "./write-lock.ts";
 
 export const projectWhileLocked = Effect.fn(function* projectWhileLocked() {

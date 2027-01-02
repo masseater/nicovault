@@ -18,7 +18,12 @@ const MOST_LEVELS = 10;
 const LONGEST_LABEL = 120;
 
 /** @hime5 core.judgment-schema.decision-model-id */
-export const DecisionModelId = Schema.Literals(["clef-flash", "clef-2", "clef", "jev-1.14.0"]);
+export const DecisionModelId = Schema.Enum({
+  clefFlash: "clef-flash",
+  clef2: "clef-2",
+  clef: "clef",
+  jev: "jev-1.14.0",
+});
 
 /** @hime5 core.judgment-schema.instruction-text */
 const InstructionText = Schema.NonEmptyString.check(Schema.isMaxLength(LONGEST_INSTRUCTION));
@@ -85,11 +90,14 @@ export const VerdictRecord = Schema.Struct({
   answer: DecisionAnswer,
 });
 
+/** @hime5 core.judgment-schema.placing-decision */
+export const PlacingDecision = Schema.Enum({ pin: "pin", exclude: "exclude", none: "none" });
+
 /** @hime5 core.judgment-schema.override-record */
 export const OverrideRecord = Schema.Struct({
   viewId: Schema.NonEmptyString,
   videoId: VideoId,
-  decision: Schema.Literals(["pin", "exclude"]),
+  decision: Schema.Literals([PlacingDecision.enums.pin, PlacingDecision.enums.exclude]),
   updatedAt: NonNegativeInt,
 });
 

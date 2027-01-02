@@ -9,7 +9,7 @@ export class FolderFailed extends taggedError<FolderFailed, { readonly brand: un
   { reason: Trouble, cause: Schema.Defect() },
 ) {}
 
-const [lapsed, missing, foreign, unwritable] = Trouble.literals;
+const { lapsed, missing, foreign, unwritable } = Trouble.enums;
 
 /** @hime5 extension.folder-failed.reasons */
 const REASONS: Readonly<Record<string, typeof Trouble.Type>> = {

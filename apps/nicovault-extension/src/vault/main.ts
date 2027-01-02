@@ -3,11 +3,12 @@ import { extensionAreaLayer } from "@nicovault/storage/extension-area";
 import { Effect, Layer } from "effect";
 import { Digest } from "effect/crypto";
 
-import { judgeLayer } from "#/judge/index.ts";
 import { mylistFollowingLayer } from "#/mylist-following/index.ts";
 import { niconicoLayer } from "#/niconico/index.ts";
 import { syncedFolderLayer } from "#/synced-folder/index.ts";
 import { vaultPageLayer } from "#/vault/page/index.ts";
+
+import { judgeLayer } from "./judge/index.ts";
 
 /** @hime5 extension.main.vault-layer */
 const storeLayer = vaultLayer.pipe(Layer.provideMerge(extensionAreaLayer));

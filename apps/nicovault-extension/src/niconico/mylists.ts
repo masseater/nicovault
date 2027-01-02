@@ -16,8 +16,8 @@ const CONFLICT = 409;
 /** @hime5 extension.own-mylist.first-page */
 const FIRST_PAGE = 1;
 
-/** @hime5 extension.mylists.next */
-const NEXT = 1;
+/** @hime5 extension.mylists.page-step */
+const PAGE_STEP = 1;
 
 /** @hime5 extension.own-mylist.created */
 const Created = Schema.Struct({ data: Schema.Struct({ mylistId: Schema.Int }) });
@@ -89,7 +89,6 @@ export const putInMylist = Effect.fn(
   Effect.catchTag("HttpClientError", explaining.HttpClientError),
 );
 
-/** @hime5 extension.own-mylist.decode-entry */
 const decodeEntry = Schema.decodeUnknownOption(Entry);
 
 const entriesOf = (
@@ -109,7 +108,7 @@ const entriesOf = (
         Arr.getSomes,
       );
       const following = pipe(
-        Option.some(page + NEXT),
+        Option.some(page + PAGE_STEP),
         Option.filter(() => hasNext),
       );
       return [[entries], following] as const;

@@ -1,5 +1,5 @@
 import { Array as Arr, Effect, Match, Option, String as Str, pipe } from "effect";
-import type { BrowserContext, Page, Route } from "playwright";
+import type { BrowserContext, Route } from "playwright";
 
 import { Extension, act } from "./extension.fixture.ts";
 
@@ -52,8 +52,8 @@ const VIDEO = {
   thumbnail: { url: "https://nicovideo.cdn.nimg.jp/thumbnails/9/9" },
 };
 
-/** @hime5 extension.e2e.list-item */
-type ListItem = Readonly<{
+/** @hime5 extension.e2e.listed-video */
+type ListedVideo = Readonly<{
   watchId: string;
   addedAt: string;
   status: string;
@@ -64,7 +64,7 @@ type ListItem = Readonly<{
     }>;
 }>;
 
-export const listItem = (videoId: string): ListItem => ({
+export const listItem = (videoId: string): ListedVideo => ({
   watchId: videoId,
   addedAt: "2024-02-13T09:56:10+09:00",
   status: "public",
@@ -77,7 +77,7 @@ const NOTHING = Option.getOrNull(Option.none());
 /** @hime5 extension.e2e.nobody */
 const NOBODY = { ownerType: "hidden", visibility: "hidden", id: NOTHING, name: NOTHING };
 
-export const hiddenItem = (videoId: string): ListItem => ({
+export const hiddenItem = (videoId: string): ListedVideo => ({
   ...listItem(videoId),
   status: "hidden",
   video: { ...VIDEO, title: "非公開動画", owner: NOBODY },
@@ -88,7 +88,7 @@ type LikedItem = Readonly<{
   status: string;
   likedAt: string;
   thanksMessage: string | null;
-  video: ListItem["video"] & Readonly<{ id: string }>;
+  video: ListedVideo["video"] & Readonly<{ id: string }>;
 }>;
 
 export const likedItem = (videoId: string, likedAt: string): LikedItem => ({
@@ -180,14 +180,6 @@ export const openNiconico = Effect.fn(function* openNiconico(path: string) {
   yield* act(() => page.goto(`https://www.nicovideo.jp${path}`));
   return page;
 });
-
-export const pressed = (page: Page, selector: string, isSaved: boolean): Effect.Effect<void> =>
-  act(() =>
-    page
-      .locator(`${selector}[aria-pressed="${String(isSaved)}"]`)
-      .first()
-      .waitFor(),
-  );
 
 export const vaultTabs = (context: BrowserContext): readonly string[] =>
   pipe(

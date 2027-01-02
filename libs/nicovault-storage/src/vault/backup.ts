@@ -2,12 +2,11 @@ import { VaultBackup } from "@nicovault/schema";
 import type { VideoRecord } from "@nicovault/schema";
 import { Clock, Effect, Option, Schema, pipe } from "effect";
 
-import { VaultDb } from "#/vault-db/index.ts";
-import type { Rows } from "#/vault-db/index.ts";
-
 import { readPlays, restorePlays } from "./plays.ts";
 import { projectWhileLocked } from "./project-saved-ids.ts";
 import { readSnapshot } from "./snapshot.ts";
+import { VaultDb } from "./vault-db/index.ts";
+import type { Rows } from "./vault-db/index.ts";
 import type { Settings } from "./vault.ts";
 import { inWriteLock } from "./write-lock.ts";
 

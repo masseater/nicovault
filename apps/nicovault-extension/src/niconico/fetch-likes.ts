@@ -4,7 +4,7 @@ import { HttpClientResponse } from "effect/http";
 
 import { explaining } from "./explain.ts";
 import { API, apiClient } from "./niconico-client.ts";
-import { ListItem } from "./payload.ts";
+import { SourceItem } from "./payload.ts";
 
 /** @hime5 extension.fetch-likes.path */
 export const LIKES_PATH = "/v1/users/me/likes";
@@ -29,16 +29,16 @@ const LikesResponse = Schema.Struct({
 
 /** @hime5 extension.fetch-likes.liked-item */
 const LikedItem = Schema.Struct({
-  status: ListItem.fields.status,
+  status: SourceItem.fields.status,
   likedAt: Schema.String,
-  video: Schema.Struct({ id: VideoId, ...ListItem.fields.video.fields }),
+  video: Schema.Struct({ id: VideoId, ...SourceItem.fields.video.fields }),
 });
 
 const decodeLiked = Schema.decodeUnknownResult(LikedItem);
 
 export const readLiked = (
   item: unknown,
-): Result.Result<typeof ListItem.Type, Readonly<{ message: string }>> =>
+): Result.Result<typeof SourceItem.Type, Readonly<{ message: string }>> =>
   pipe(
     decodeLiked(item),
     Result.map(({ likedAt, status, video }) => ({

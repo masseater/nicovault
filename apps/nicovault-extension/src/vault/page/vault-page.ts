@@ -3,16 +3,14 @@ import { AsyncResult } from "effect/reactivity";
 import { Subscription } from "effect/ui";
 import { HtmlSubscription } from "effect/ui/html";
 
-import { importRequests } from "#/vault/importing/index.ts";
-import { PageMessage, VaultPageDef } from "#/vault/session/index.ts";
-
 import { FIRST_MODEL } from "./first-model.ts";
+import { importRequests } from "./importing/index.ts";
 import { PageFrame } from "./page-frame.ts";
 import { pageUpdates } from "./page-updates.ts";
+import { DialogName, PageMessage, VaultPageDef } from "./session/index.ts";
 import { SHORTCUTS } from "./shortcuts.ts";
 
 /**
- * @hime5 nicovault-extension.vault.page.vault-page.vault-page-def
  * @stability experimental
  */
 export const VaultPage = VaultPageDef.make({
@@ -20,7 +18,9 @@ export const VaultPage = VaultPageDef.make({
   subscriptions: () => [
     Subscription.make(
       "import-requests",
-      importRequests.pipe(Stream.map(() => PageMessage.OpenedDialog({ dialog: "import" }))),
+      importRequests.pipe(
+        Stream.map(() => PageMessage.OpenedDialog({ dialog: DialogName.enums.import })),
+      ),
     ),
     HtmlSubscription.shortcuts(SHORTCUTS, { preventDefault: true }),
   ],

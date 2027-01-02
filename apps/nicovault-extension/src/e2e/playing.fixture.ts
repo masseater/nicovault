@@ -4,19 +4,18 @@ import type { Page } from "playwright";
 import { Extension, act } from "./extension.fixture.ts";
 import { HTML, WATCH_PAGE } from "./niconico.fixture.ts";
 
-/** @hime5 extension.e2e.playing.second */
-const SECOND = 1333;
+/** @hime5 extension.e2e.playing.silent-frames */
+const SILENT_FRAMES = 1333;
 
 /** @hime5 extension.e2e.playing.silence */
 const SILENCE = {
   head: "UklGRsQPAABXQVZFZm10IBAAAAABAAEAoA8AAKAPAAABAAgAZGF0YaAPAACA",
-  second: pipe("gICA", Str.repeat(SECOND)),
+  second: pipe("gICA", Str.repeat(SILENT_FRAMES)),
 };
 
 /** @hime5 extension.e2e.playing.player */
 const PLAYER = `<video data-name="video-content" src="data:audio/wav;base64,${SILENCE.head}${SILENCE.second}"></video>`;
 
-/** @hime5 extension.e2e.playing.played-pages */
 export const playedPages = Effect.fn(function* playedPages(gone: readonly string[]) {
   const { context } = yield* Extension;
   yield* act(() =>

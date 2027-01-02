@@ -1,4 +1,11 @@
-import { EXCLUDED, GRAY_ZONE, MATCHED, PENDING, REJECTED } from "@nicovault/schema";
+import {
+  EXCLUDED,
+  GRAY_ZONE,
+  MATCHED,
+  PENDING,
+  REJECTED,
+  PlacingDecision,
+} from "@nicovault/schema";
 import type {
   DecisionAnswer,
   OverrideRecord,
@@ -210,10 +217,10 @@ const sortedEntries = ({
   const matches = matcherOf(view.deterministic);
   const bucketOf = (searchable: Searchable, answers: readonly FoundAnswer[]): Bucket => {
     const decision = decisions.get(searchable.video.videoId);
-    if (decision === "pin") {
+    if (decision === PlacingDecision.enums.pin) {
       return MATCHED;
     }
-    if (decision === "exclude" || !matches(searchable)) {
+    if (decision === PlacingDecision.enums.exclude || !matches(searchable)) {
       return EXCLUDED;
     }
     return semanticBucket(view.semantic, answers);
@@ -223,7 +230,7 @@ const sortedEntries = ({
     Arr.map((searchable) => {
       const { dates, video } = searchable;
       const answers = answersTo({ view, verdicts, videoId: video.videoId });
-      const pinned = decisions.get(video.videoId) === "pin";
+      const pinned = decisions.get(video.videoId) === PlacingDecision.enums.pin;
       return {
         bucket: bucketOf(searchable, answers),
         entry: { video, pinned, registeredAt: dates.registeredAt, answers },

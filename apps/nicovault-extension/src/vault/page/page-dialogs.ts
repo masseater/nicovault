@@ -1,10 +1,10 @@
 import { Option } from "effect";
 
-import type { Showing } from "#/vault/catalog/index.ts";
-import { ImportDialog } from "#/vault/importing/index.ts";
-import { OptionsDialog } from "#/vault/options/index.ts";
-import { ChoosePredicate } from "#/vault/rules/index.ts";
-import { VaultPageDef } from "#/vault/session/index.ts";
+import type { Showing } from "./catalog/index.ts";
+import { ImportDialog } from "./importing/index.ts";
+import { OptionsDialog } from "./options/index.ts";
+import { ChoosePredicate } from "./rules/index.ts";
+import { DialogName, VaultPageDef } from "./session/index.ts";
 
 /** @stability experimental */
 export const PageDialogs = VaultPageDef.fragment((html, showed: Showing) => {
@@ -12,8 +12,8 @@ export const PageDialogs = VaultPageDef.fragment((html, showed: Showing) => {
   return html.div
     .class("dialogs")
     .children(
-      Option.contains(dialog, "predicate") && ChoosePredicate(html, showed),
-      Option.contains(dialog, "import") && ImportDialog(html),
-      OptionsDialog(html, Option.contains(dialog, "options")),
+      Option.contains(dialog, DialogName.enums.predicate) && ChoosePredicate(html, showed),
+      Option.contains(dialog, DialogName.enums.import) && ImportDialog(html),
+      OptionsDialog(html, Option.contains(dialog, DialogName.enums.options)),
     );
 });

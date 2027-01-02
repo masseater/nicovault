@@ -21,7 +21,6 @@ const BLANK: Job = {
   troubles: [],
 };
 
-/** @hime5 extension.change-job.is-same-source */
 const isSameSource = Schema.toEquivalence(SourceList);
 
 const startedFrom = (

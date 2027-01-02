@@ -12,24 +12,24 @@ export const LONGEST_NAME = 80;
 const atLeastOne = Schema.isMinLength(FEWEST_ITEMS);
 
 /** @hime5 core.filter-schema.searchable-text-field */
-export const SearchableTextField = Schema.Literals([
-  "title",
-  "cleanDescription",
-  "ownerName",
-  "seriesTitle",
-]);
+export const SearchableTextField = Schema.Enum({
+  title: "title",
+  cleanDescription: "cleanDescription",
+  ownerName: "ownerName",
+  seriesTitle: "seriesTitle",
+});
 
 /** @hime5 core.filter-schema.numeric-video-field */
-export const NumericVideoField = Schema.Literals([
-  "durationSec",
-  "view",
-  "mylist",
-  "like",
-  "comment",
-]);
+export const NumericVideoField = Schema.Enum({
+  durationSec: "durationSec",
+  view: "view",
+  mylist: "mylist",
+  like: "like",
+  comment: "comment",
+});
 
 /** @hime5 core.filter-schema.date-video-field */
-export const DateVideoField = Schema.Literals(["savedAt", "registeredAt"]);
+export const DateVideoField = Schema.Enum({ savedAt: "savedAt", registeredAt: "registeredAt" });
 
 /** @hime5 core.filter-schema.expr-leaf */
 const ExprLeaf = Schema.Union([
@@ -102,14 +102,14 @@ export const SemanticBinding = Schema.Union([
 ]);
 
 /** @hime5 core.filter-schema.view-sort-key */
-export const ViewSortKey = Schema.Literals([
-  "savedAtDesc",
-  "registeredAtDesc",
-  "probabilityDesc",
-  "viewCountDesc",
-  "durationAsc",
-  "arranged",
-]);
+export const ViewSortKey = Schema.Enum({
+  savedAtDesc: "savedAtDesc",
+  registeredAtDesc: "registeredAtDesc",
+  probabilityDesc: "probabilityDesc",
+  viewCountDesc: "viewCountDesc",
+  durationAsc: "durationAsc",
+  arranged: "arranged",
+});
 
 /** @hime5 core.filter-schema.view-definition */
 export const ViewDefinition = Schema.Struct({

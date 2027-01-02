@@ -3,6 +3,7 @@ import type { Option } from "effect";
 
 import { folderFailed } from "./folder-failed.ts";
 import type { FolderFailed } from "./folder-failed.ts";
+import { Trouble } from "./folder-state.ts";
 
 /** @hime5 extension.synced-file.name */
 const NAME = "nicovault.json";
@@ -23,7 +24,7 @@ export const fileIn = (
     Effect.flatMap((handle) => called(() => handle.getFile())),
     Effect.asSome,
     Effect.catchIf(
-      ({ reason }) => reason === "missing",
+      ({ reason }) => reason === Trouble.enums.missing,
       () => Effect.succeedNone,
     ),
   );

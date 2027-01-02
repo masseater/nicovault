@@ -1,5 +1,5 @@
-import { Clock, Effect, Layer, Option, Predicate, Random, Schedule, pipe } from "effect";
-import { FetchHttpClient, HttpClient, HttpClientError, HttpClientRequest } from "effect/http";
+import { Clock, Effect, Option, Predicate, Random, Schedule, pipe } from "effect";
+import { HttpClient, HttpClientError, HttpClientRequest } from "effect/http";
 
 /** @hime5 extension.niconico-client.site */
 export const SITE = "https://www.nicovideo.jp";
@@ -18,15 +18,6 @@ const API_HEADERS = { ...FRONTEND_HEADERS, "X-Request-With": SITE };
 
 /** @hime5 extension.niconico-client.track-range */
 const TRACK_RANGE = { least: 1_000_000_000, most: 9_999_999_999 };
-
-/**
- * @hime5 extension.niconico-client.client-layer
- * @stability unstable
- */
-export const clientLayer = FetchHttpClient.layer.pipe(
-  Layer.merge(Layer.succeed(FetchHttpClient.RequestInit, { credentials: "include" })),
-  Layer.merge(Layer.succeed(HttpClient.TracerPropagationEnabled, false)),
-);
 
 const clientWith = (
   headers: Readonly<Record<string, string>>,

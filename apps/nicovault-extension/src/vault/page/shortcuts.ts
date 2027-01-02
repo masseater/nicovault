@@ -1,4 +1,4 @@
-import { PageMessage } from "#/vault/session/index.ts";
+import { PageMessage } from "./session/index.ts";
 
 /** @hime5 extension.shortcuts.shortcuts */
 export const SHORTCUTS = [

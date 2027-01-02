@@ -2,7 +2,7 @@ import { Array as Arr, Effect, Option, Schedule, String as Str, pipe } from "eff
 import type { Page, Request } from "playwright";
 
 import { act } from "./extension.fixture.ts";
-import { pressed } from "./niconico.fixture.ts";
+import { pressed } from "./pressed.fixture.ts";
 import { settle, steps } from "./vault-page.fixture.ts";
 
 /** @hime5 extension.e2e.niconico-answers.watch-button */

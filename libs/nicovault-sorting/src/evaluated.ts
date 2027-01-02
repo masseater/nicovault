@@ -11,12 +11,10 @@ type View = typeof ViewDefinition.Type;
 
 export type Evaluated = ReturnType<typeof bucketed>;
 
-/** @hime5 sorting.evaluated.searchables */
 const searchables = Fn.memoize((videos: Snapshot["videos"]) =>
   pipe(videos, Arr.map(searchableVideo)),
 );
 
-/** @hime5 sorting.evaluated.verdict-index */
 const verdictIndex = Fn.memoize(indexVerdicts);
 
 export const isJudged = (
@@ -45,7 +43,6 @@ const candidates = (snapshot: Snapshot, view: View): ReturnType<typeof searchabl
   );
 };
 
-/** @hime5 sorting.evaluated.evaluations */
 const evaluations = Fn.memoize((snapshot: Snapshot) =>
   Fn.memoize((view: View) =>
     bucketed({

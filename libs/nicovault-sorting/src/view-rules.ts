@@ -1,3 +1,4 @@
+import { ViewSortKey } from "@nicovault/schema";
 import type { ViewDefinition } from "@nicovault/schema";
 import { Array as Arr, Predicate } from "effect";
 
@@ -16,7 +17,7 @@ export const blankView = ({
   order,
   deterministic: { _tag: "All", items: [] },
   semantic: [],
-  sortKey: "savedAtDesc",
+  sortKey: ViewSortKey.enums.savedAtDesc,
   updatedAt: NEVER,
 });
 

@@ -8,8 +8,8 @@ import type { Marks } from "./vault-button.ts";
 /** @hime5 extension.shown-marks.failure-shown */
 const FAILURE_SHOWN = "4 seconds";
 
-/** @hime5 extension.shown-marks.none */
-const NONE: ReadonlySet<string> = new Set();
+/** @hime5 extension.shown-marks.unmarked */
+const UNMARKED: ReadonlySet<string> = new Set();
 
 const withId =
   (videoId: string) =>
@@ -57,7 +57,11 @@ export const toggled = Effect.fn(function* toggled(shown: Shown, videoId: string
 });
 
 /** @hime5 extension.shown-marks.no-marks */
-export const noMarks = SubscriptionRef.make<Marks>({ saved: NONE, busy: NONE, failed: NONE });
+export const noMarks = SubscriptionRef.make<Marks>({
+  saved: UNMARKED,
+  busy: UNMARKED,
+  failed: UNMARKED,
+});
 
 export const markSaved = Effect.fn(function* markSaved(shown: Shown) {
   const savedIds = yield* watchSavedIds;

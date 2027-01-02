@@ -6,7 +6,6 @@ import { forgetChanges, noteChange } from "./waiting-changes.ts";
 /** @hime5 extension.follow-mylist.stored */
 const stored = storedValue("followsMylist", Schema.Boolean);
 
-/** @hime5 extension.follow-mylist.or-off */
 const orOff = Option.getOrElse(() => false);
 
 /** @hime5 extension.follow-mylist.is-following-mylist */
