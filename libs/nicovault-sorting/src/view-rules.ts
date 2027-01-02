@@ -3,7 +3,7 @@ import { Array as Arr, Predicate } from "effect";
 
 type View = typeof ViewDefinition.Type;
 
-/** @hime5 core.view-rules.never */
+/** @hime5 sorting.view-rules.never */
 const NEVER = 0;
 
 export const blankView = ({

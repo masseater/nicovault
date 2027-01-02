@@ -23,19 +23,19 @@ import { hashOf, noulBinding, sampleVideo, sampleView, verdictsOf } from "#/samp
 import { searchableVideo } from "./evaluate-expr.ts";
 import { evaluateView, indexVerdicts } from "./evaluate-view.ts";
 
-/** @hime5 core.evaluate-view-test.nothing */
+/** @hime5 sorting.evaluate-view-test.nothing */
 const NOTHING = Option.getOrNull(Option.none());
 
-/** @hime5 core.evaluate-view-test.never */
+/** @hime5 sorting.evaluate-view-test.never */
 const NEVER: typeof DeterministicExpr.Type = { _tag: "Any", items: [] };
 
-/** @hime5 core.evaluate-view-test.long */
+/** @hime5 sorting.evaluate-view-test.long */
 const LONG_SEC = 300;
 
-/** @hime5 core.evaluate-view-test.bgm */
+/** @hime5 sorting.evaluate-view-test.bgm */
 const BGM = hashOf("a");
 
-/** @hime5 core.evaluate-view-test.one-video */
+/** @hime5 sorting.evaluate-view-test.one-video */
 const ONE_VIDEO: Parameters<typeof evaluateView>[0] = {
   view: sampleView(),
   videos: [searchableVideo(sampleVideo())],
@@ -128,7 +128,7 @@ describe("the thresholds of a view", () => {
   });
 });
 
-/** @hime5 core.evaluate-view-test.pooled-video */
+/** @hime5 sorting.evaluate-view-test.pooled-video */
 type PooledVideo = Readonly<{
   videoId: string;
   durationSec: number;

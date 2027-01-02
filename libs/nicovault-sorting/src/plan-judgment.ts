@@ -10,25 +10,25 @@ import { Array as Arr, Number as Num, Option, Record, Schema, pipe } from "effec
 import { toDecisionState } from "./decision-state.ts";
 import type { ViewEntry } from "./evaluate-view.ts";
 
-/** @hime5 core.plan-judgment.questions-per-request */
+/** @hime5 sorting.plan-judgment.questions-per-request */
 const QUESTIONS_PER_REQUEST = 64;
 
-/** @hime5 core.plan-judgment.question-tokens-per-request */
+/** @hime5 sorting.plan-judgment.question-tokens-per-request */
 const QUESTION_TOKENS_PER_REQUEST = 16_000;
 
-/** @hime5 core.plan-judgment.sample-videos */
+/** @hime5 sorting.plan-judgment.sample-videos */
 const SAMPLE_VIDEOS = 5;
 
-/** @hime5 core.plan-judgment.bytes-per-token */
+/** @hime5 sorting.plan-judgment.bytes-per-token */
 const BYTES_PER_TOKEN = 3;
 
-/** @hime5 core.plan-judgment.tokens-per-price */
+/** @hime5 sorting.plan-judgment.tokens-per-price */
 const TOKENS_PER_PRICE = 1_000_000;
 
-/** @hime5 core.plan-judgment.no-tokens */
+/** @hime5 sorting.plan-judgment.no-tokens */
 const NO_TOKENS = 0;
 
-/** @hime5 core.plan-judgment.input-prices */
+/** @hime5 sorting.plan-judgment.input-prices */
 const INPUT_PRICES: Readonly<Record<(typeof PredicateSpec.Type)["modelId"], number>> = {
   "clef-flash": 0.038,
   clef: 0.24,
@@ -36,16 +36,16 @@ const INPUT_PRICES: Readonly<Record<(typeof PredicateSpec.Type)["modelId"], numb
   "jev-1.14.0": 0.042,
 };
 
-/** @hime5 core.plan-judgment.open-chunk */
+/** @hime5 sorting.plan-judgment.open-chunk */
 type OpenChunk = Readonly<{ chunk: number; questions: number; tokens: number }>;
 
-/** @hime5 core.plan-judgment.first-chunk */
+/** @hime5 sorting.plan-judgment.first-chunk */
 const FIRST_CHUNK: OpenChunk = { chunk: 0, questions: 0, tokens: 0 };
 
-/** @hime5 core.plan-judgment.one-question */
+/** @hime5 sorting.plan-judgment.one-question */
 const ONE_QUESTION = 1;
 
-/** @hime5 core.plan-judgment.judgment-plan */
+/** @hime5 sorting.plan-judgment.judgment-plan */
 export type JudgmentPlan = Readonly<{
   viewId: string;
   videoCount: number;
@@ -54,7 +54,7 @@ export type JudgmentPlan = Readonly<{
   estimatedCostUsd: number;
 }>;
 
-/** @hime5 core.plan-judgment.json-text */
+/** @hime5 sorting.plan-judgment.json-text */
 const JsonText = Schema.fromJsonString(Schema.Unknown);
 
 const tokensOf = (value: unknown): number =>
@@ -91,7 +91,7 @@ const chunksOf = (
     Arr.map(Arr.map(({ predicate }) => predicate)),
   );
 
-/** @hime5 core.plan-judgment.question-source */
+/** @hime5 sorting.plan-judgment.question-source */
 type QuestionSource = Readonly<{
   view: typeof ViewDefinition.Type;
   predicates: ReadonlyMap<string, typeof PredicateSpec.Type>;

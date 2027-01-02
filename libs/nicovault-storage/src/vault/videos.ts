@@ -1,5 +1,5 @@
-import { lacksDetails, mergeVideo } from "@nicovault/core";
 import type { VideoRecord } from "@nicovault/schema";
+import { lacksDetails, mergeVideo } from "@nicovault/sorting";
 import { Array as Arr, Clock, Effect, Option, pipe } from "effect";
 
 import { VIDEOS, VaultDb, commit, deletes, puts, readableRowsOf, rowOf } from "#/vault-db/index.ts";

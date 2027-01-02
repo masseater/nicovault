@@ -1,5 +1,5 @@
 {
-  "name": "@nicovault/core",
+  "name": "@nicovault/sorting",
   "version": "0.0.0",
   "private": true,
   "description": "Pure functions of NicoVault: video normalization, smart view evaluation, predicate hashes and judgment plans.",

@@ -1,4 +1,4 @@
-import { lacksDetails } from "@nicovault/core";
+import { lacksDetails } from "@nicovault/sorting";
 import { Progress } from "@r_masseater/dorvelin";
 import { Array as Arr, Duration, Function as Fn, Option, pipe } from "effect";
 

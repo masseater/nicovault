@@ -1,5 +1,5 @@
-import { computePredicateHash } from "@nicovault/core";
 import { DecisionQuestion, PredicateSpec } from "@nicovault/schema";
+import { computePredicateHash } from "@nicovault/sorting";
 import { removePredicate, savePredicate } from "@nicovault/storage";
 import type { VaultDb } from "@nicovault/storage";
 import { Clock, Effect, Schema } from "effect";

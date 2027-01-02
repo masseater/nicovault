@@ -1,4 +1,4 @@
-import { foldText } from "@nicovault/core";
+import { foldText } from "@nicovault/sorting";
 import { Array as Arr, Function as Fn, Record, Result, String as Str, pipe } from "effect";
 
 import type { Evaluated, ViewEntry } from "./evaluated.ts";

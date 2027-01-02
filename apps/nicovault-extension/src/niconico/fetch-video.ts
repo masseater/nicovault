@@ -1,5 +1,5 @@
-import { recordFromWatch } from "@nicovault/core";
 import { Series, WatchPayload } from "@nicovault/schema";
+import { recordFromWatch } from "@nicovault/sorting";
 import { Clock, Effect, Option, Schema, pipe } from "effect";
 import { FetchHttpClient, HttpBody, HttpClientResponse } from "effect/http";
 import type { HttpClientError } from "effect/http";

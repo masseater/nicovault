@@ -1,6 +1,6 @@
-import { recordFromListItem } from "@nicovault/core";
 import { ListItem } from "@nicovault/schema";
 import type { VideoRecord } from "@nicovault/schema";
+import { recordFromListItem } from "@nicovault/sorting";
 import { Array as Arr, Clock, Effect, Option, Schema, Stream, pipe } from "effect";
 import { HttpClientResponse } from "effect/http";
 import type { HttpClient } from "effect/http";

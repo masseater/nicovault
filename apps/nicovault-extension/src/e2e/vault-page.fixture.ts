@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 
-import { sampleVideo } from "@nicovault/core/samples";
+import { sampleVideo } from "@nicovault/sorting/samples";
 import { Array as Arr, Effect, Schema, String as Str, pipe } from "effect";
 import type { Locator, Page } from "playwright";
 

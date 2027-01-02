@@ -1,5 +1,5 @@
 import { layer } from "@effect/vitest";
-import { sampleVideo } from "@nicovault/core/samples";
+import { sampleVideo } from "@nicovault/sorting/samples";
 import { Array as Arr, Effect, Stream, pipe } from "effect";
 import { TestClock } from "effect/testing";
 import { expect } from "vite-plus/test";

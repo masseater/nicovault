@@ -13,15 +13,15 @@ import { Array as Arr, Match, Number as Num, Option, Order, pipe } from "effect"
 import { matcherOf } from "./evaluate-expr.ts";
 import type { Searchable } from "./evaluate-expr.ts";
 
-/** @hime5 core.evaluate-view.fit */
+/** @hime5 sorting.evaluate-view.fit */
 type Fit = "accepted" | "gray" | "refused";
 
 type Bucket = typeof ViewBucket.Type;
 
-/** @hime5 core.evaluate-view.found-answer */
+/** @hime5 sorting.evaluate-view.found-answer */
 type FoundAnswer = Readonly<{ predicateHash: string; answer: typeof DecisionAnswer.Type }>;
 
-/** @hime5 core.evaluate-view.view-entry */
+/** @hime5 sorting.evaluate-view.view-entry */
 export type ViewEntry = Readonly<{
   video: typeof VideoRecord.Type;
   pinned: boolean;
@@ -155,7 +155,7 @@ const answersTo = ({
     Arr.getSomes,
   );
 
-/** @hime5 core.evaluate-view.view-source */
+/** @hime5 sorting.evaluate-view.view-source */
 type ViewSource = Readonly<{
   view: typeof ViewDefinition.Type;
   videos: readonly Searchable[];
@@ -163,7 +163,7 @@ type ViewSource = Readonly<{
   overrides: readonly (typeof OverrideRecord.Type)[];
 }>;
 
-/** @hime5 core.evaluate-view.sorted-entry */
+/** @hime5 sorting.evaluate-view.sorted-entry */
 type SortedEntry = Readonly<{ bucket: Bucket; entry: ViewEntry }>;
 
 const sortedEntries = ({

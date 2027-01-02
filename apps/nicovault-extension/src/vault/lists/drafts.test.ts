@@ -1,4 +1,4 @@
-import { sampleView } from "@nicovault/core/samples";
+import { sampleView } from "@nicovault/sorting/samples";
 import { describe, expect, it } from "vite-plus/test";
 
 import { ALL_VIDEOS } from "#/vault/catalog/index.ts";

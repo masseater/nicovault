@@ -5,7 +5,7 @@ import {
   sampleVideo,
   sampleView,
   verdictsOf,
-} from "@nicovault/core/samples";
+} from "@nicovault/sorting/samples";
 import { Array as Arr, Effect, Option, Redacted, pipe } from "effect";
 import { TestClock } from "effect/testing";
 import { expect } from "vite-plus/test";
