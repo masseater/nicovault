@@ -22,6 +22,7 @@ export const PageModel = Schema.Struct({
   search: Schema.String,
   selected: Schema.Array(VideoId),
   anchor: Schema.String,
+  grabbed: Schema.String,
   dropping: Schema.String,
   adding: Schema.OptionFromNullOr(Adding),
   checks: JudgmentCheck.pipe(Schema.Array, Schema.OptionFromNullOr),

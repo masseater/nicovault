@@ -7,8 +7,8 @@ import { Cover } from "#/vault/cover.ts";
 import { HOME, PageMessage } from "#/vault/session/index.ts";
 import type { Content, PageHtml } from "#/vault/session/index.ts";
 
+import { movableList, takesVideos } from "./dragging.ts";
 import { newList } from "./new-list.ts";
-import { DROP_TARGET, dropped } from "./placing.ts";
 
 const isAt = ({ model }: Showing, viewId: string): boolean =>
   model.viewId === viewId && (model.search === "" || model.searchesHere);
@@ -28,11 +28,7 @@ const PlaceButton = (
 ): ReturnType<PageHtml["button"]["attr"]> => {
   const isCurrent = isAt(showed, viewId);
   return html.button
-    .class(
-      "view-button",
-      isCurrent && "view-button-current",
-      showed.model.dropping === viewId && "view-button-dropping",
-    )
+    .class("view-button", isCurrent && "view-button-current")
     .attrs({ type: "button", "aria-current": pressed(isCurrent) })
     .on("click", PageMessage.ChoseView({ viewId }))
     .children(picture, html.span.class("view-name").children(name), ...count);
@@ -42,13 +38,9 @@ const ListLink = (html: PageHtml, showed: Showing, viewId: string): Content => {
   const { matched, view } = listIn(showed, viewId);
   const count = html.span.class("count").children(matched.length.toLocaleString());
   const picture = Cover(html, matched, true);
-  return html.li
-    .key(viewId)
-    .dropTarget(DROP_TARGET)
-    .on("dragenter", PageMessage.DraggedOver({ viewId }))
-    .on("dragleave", PageMessage.DraggedOver({ viewId: "" }))
-    .on("drop", ({ data }) => dropped(view, data))
-    .children(PlaceButton(html, showed, { viewId, name: view.name, picture, count: [count] }));
+  const open = PlaceButton(html, showed, { viewId, name: view.name, picture, count: [count] });
+  const item = html.li.key(viewId).children(takesVideos(open, showed, view));
+  return movableList(item, showed, view);
 };
 
 const Places = (html: PageHtml, showed: Showing): Content => {

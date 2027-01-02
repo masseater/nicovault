@@ -1,10 +1,8 @@
-import type { ViewDefinition } from "@nicovault/schema";
 import { Array as Arr, Duration, Number as Num, pipe } from "effect";
 
 import { ALL_VIDEOS, storable } from "#/vault/catalog/index.ts";
 import type { Showing } from "#/vault/catalog/index.ts";
-import { ChoiceField, Icon, TextButton, pressed } from "#/vault/controls/index.ts";
-import type { Choice } from "#/vault/controls/index.ts";
+import { Icon, TextButton, pressed } from "#/vault/controls/index.ts";
 import { Cover } from "#/vault/cover.ts";
 import { PlayButtons } from "#/vault/playing/index.ts";
 import { PageMessage } from "#/vault/session/index.ts";
@@ -12,18 +10,10 @@ import type { Content, PageHtml } from "#/vault/session/index.ts";
 
 import { ListMenu } from "./list-menu.ts";
 import { newList } from "./new-list.ts";
+import { SortField } from "./sort-field.ts";
 import { TitleRef } from "./title-ref.ts";
 
 type Box = ReturnType<PageHtml["div"]["attr"]>;
-
-/** @hime5 extension.list-header.sorts */
-const SORTS: readonly Choice<(typeof ViewDefinition.Type)["sortKey"]>[] = [
-  { value: "savedAtDesc", label: "保存が新しい順" },
-  { value: "registeredAtDesc", label: "投稿が新しい順" },
-  { value: "probabilityDesc", label: "AI の確信が高い順" },
-  { value: "viewCountDesc", label: "再生が多い順" },
-  { value: "durationAsc", label: "短い順" },
-];
 
 /** @hime5 extension.list-header.none */
 const NONE = 0;
@@ -90,13 +80,6 @@ const SaveAsList = (html: PageHtml, { snapshot, view }: Showing): readonly Conte
 
 const Actions = (html: PageHtml, showed: Showing): Box => {
   const { view } = showed;
-  const sort = ChoiceField({
-    html,
-    label: "並び順",
-    choices: SORTS,
-    value: view.sortKey,
-    onPick: (sortKey) => PageMessage.EditedView({ view: { ...view, sortKey } }),
-  });
   const isOwn = view.viewId !== ALL_VIDEOS.viewId;
   const menu = pipe(
     [showed],
@@ -109,7 +92,7 @@ const Actions = (html: PageHtml, showed: Showing): Box => {
       ...PlayButtons(html, showed),
       RulesButton(html, showed),
       ...SaveAsList(html, showed),
-      html.span.class("list-sort").children(sort),
+      html.span.class("list-sort").children(SortField(html, showed)),
       ...menu,
     );
 };

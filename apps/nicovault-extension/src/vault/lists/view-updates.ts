@@ -6,7 +6,7 @@ import { ALL_VIDEOS } from "#/vault/catalog/index.ts";
 import { HOME, PageMessage, VaultPageDef } from "#/vault/session/index.ts";
 
 import { ChangeVault } from "./change-vault.ts";
-import { savable, withUnsaved } from "./drafts.ts";
+import { savable } from "./drafts.ts";
 import { SaveDraft } from "./save-draft.ts";
 import { TitleRef } from "./title-ref.ts";
 
@@ -67,11 +67,4 @@ export const viewUpdates = {
       }),
     );
   }),
-  ReorderedViews: VaultPageDef.update("ReorderedViews", (step, { views }) =>
-    step.evolve({ drafts: {} }).run(
-      ChangeVault.make({
-        change: { _tag: "SaveViews", views: withUnsaved(step.model, views) },
-      }),
-    ),
-  ),
 };

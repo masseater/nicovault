@@ -416,6 +416,61 @@ kbd {
   gap: 18px 16px;
 }
 
+.movable {
+  position: relative;
+  isolation: isolate;
+}
+
+.movable::before {
+  position: absolute;
+  z-index: -1;
+  inset: -8px;
+  content: "";
+}
+
+.grabbed {
+  opacity: 0.35;
+}
+
+.drop-before::after,
+.drop-after::after {
+  position: absolute;
+  inset-block: 0;
+  inline-size: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  content: "";
+  pointer-events: none;
+}
+
+.drop-before::after {
+  inset-inline-start: -10px;
+}
+
+.drop-after::after {
+  inset-inline-end: -10px;
+}
+
+.views-own .movable::before {
+  inset: 0;
+}
+
+.views-own .drop-before::after,
+.views-own .drop-after::after {
+  inset-block: auto;
+  inset-inline: 4px;
+  inline-size: auto;
+  block-size: 3px;
+}
+
+.views-own .drop-before::after {
+  inset-block-start: -1px;
+}
+
+.views-own .drop-after::after {
+  inset-block-end: -1px;
+}
+
 .list-card {
   position: relative;
   min-inline-size: 0;

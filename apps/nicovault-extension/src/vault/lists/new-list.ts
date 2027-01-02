@@ -7,7 +7,7 @@ const NEXT_ORDER = 1;
 
 /** @hime5 extension.new-list.wanted */
 type Wanted = Partial<
-  Pick<Showing["view"], "name" | "deterministic" | "semantic" | "sortKey"> &
+  Pick<Showing["view"], "name" | "deterministic" | "semantic" | "sortKey" | "arrangement"> &
     Readonly<{ videoIds: readonly string[]; opens: boolean }>
 >;
 

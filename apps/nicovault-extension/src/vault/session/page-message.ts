@@ -1,10 +1,5 @@
-import {
-  ApprovalMode,
-  BundledDecisionTask,
-  VideoId,
-  ViewBucket,
-  ViewDefinition,
-} from "@nicovault/schema";
+import { ApprovalMode, BundledDecisionTask, VideoId, ViewBucket } from "@nicovault/schema";
+import type { ViewDefinition } from "@nicovault/schema";
 import { Predicate, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 
@@ -54,9 +49,12 @@ export const PageMessage = UiSchema.TaggedEnum({
     text: Schema.String,
   },
   PurgedVideos: { videoIds: Schema.Array(VideoId) },
-  DraggedOver: { viewId: Schema.String },
+  Grabbed: { id: Schema.String },
+  DraggedOver: { id: Schema.String },
   EditedView: { view: DraftView },
-  ReorderedViews: { views: Schema.Array(ViewDefinition) },
+  ArrangedLists: { viewId: Schema.String, target: Schema.String },
+  ArrangedVideos: { videoIds: Schema.Array(VideoId), target: Schema.String },
+  MovedSelection: { toEnd: Schema.Boolean },
   ChoseTab: { tab: ViewBucket },
   ToggledPending: {},
   Measured: { width: Schema.Finite },

@@ -247,26 +247,31 @@ describe("the filter of a view", () => {
 });
 
 describe("the order of a view", () => {
-  it("lists the newest first, also among the videos added by hand", () => {
-    const videos = pipe(
-      [
-        { videoId: "sm1", savedAt: 1 },
-        { videoId: "sm2", savedAt: 2 },
-        { videoId: "sm3", savedAt: 3 },
-      ],
-      Arr.map((changes) => searchableVideo(sampleVideo(changes))),
-    );
-    const { matched } = bucketed({
-      view: sampleView(),
-      videos,
-      verdicts: new Map(),
-      overrides: [{ viewId: "view", videoId: "sm1", decision: "pin", updatedAt: 0 }],
-    });
-    const order = pipe(
+  const videos = pipe(
+    [
+      { videoId: "sm1", savedAt: 1 },
+      { videoId: "sm2", savedAt: 2 },
+      { videoId: "sm3", savedAt: 3 },
+    ],
+    Arr.map((changes) => searchableVideo(sampleVideo(changes))),
+  );
+  const orderIn = (source: Partial<Parameters<typeof bucketed>[0]>): readonly string[] => {
+    const { matched } = bucketed({ ...ONE_VIDEO, videos, ...source });
+    return pipe(
       matched,
       Arr.map(({ video }) => video.videoId),
     );
+  };
 
-    expect(order).toStrictEqual(["sm3", "sm2", "sm1"]);
+  it("lists the newest first, also among the videos added by hand", () => {
+    const pin = { viewId: "view", videoId: "sm1", decision: "pin", updatedAt: 0 } as const;
+
+    expect(orderIn({ overrides: [pin] })).toStrictEqual(["sm3", "sm2", "sm1"]);
+  });
+
+  it("follows the order arranged by hand, and puts what came later at the end", () => {
+    const view = sampleView({ sortKey: "arranged", arrangement: ["sm3", "sm9", "sm1"] });
+
+    expect(orderIn({ view })).toStrictEqual(["sm3", "sm1", "sm2"]);
   });
 });

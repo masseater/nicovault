@@ -48,7 +48,7 @@ const filled = Effect.gen(function* filled() {
   yield* TestClock.setTime(PLAYED_AT);
   yield* vault.videos.save([sampleVideo()]);
   yield* vault.judgments.savePredicate(samplePredicate());
-  yield* vault.lists.save([sampleView()]);
+  yield* vault.lists.save([sampleView()]).pipe(Effect.asVoid);
   yield* vault.judgments.saveVerdicts(
     verdictsOf("sm9", { [hashOf("a")]: { type: "noul", noul: 0.9 } }),
   );

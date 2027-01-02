@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-import { NonNegativeInt, Sha256Hex, UnitProbability } from "./scalar-schema.ts";
+import { NonNegativeInt, Sha256Hex, UnitProbability, VideoId } from "./scalar-schema.ts";
 
 /** @hime5 core.filter-schema.fewest-items */
 const FEWEST_ITEMS = 1;
@@ -108,6 +108,7 @@ export const ViewSortKey = Schema.Literals([
   "probabilityDesc",
   "viewCountDesc",
   "durationAsc",
+  "arranged",
 ]);
 
 /** @hime5 core.filter-schema.view-definition */
@@ -118,5 +119,6 @@ export const ViewDefinition = Schema.Struct({
   deterministic: DeterministicExpr,
   semantic: Schema.Array(SemanticBinding),
   sortKey: ViewSortKey,
+  arrangement: VideoId.pipe(Schema.Array, Schema.optionalKey),
   updatedAt: NonNegativeInt,
 });
