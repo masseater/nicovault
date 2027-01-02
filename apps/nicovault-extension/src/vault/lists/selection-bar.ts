@@ -7,6 +7,7 @@ import { IconButton, TextButton } from "#/vault/controls/index.ts";
 import { PageMessage } from "#/vault/session/index.ts";
 import type { Content, PageHtml } from "#/vault/session/index.ts";
 
+import { canArrange } from "./arranged.ts";
 import { takenOut } from "./placing.ts";
 
 const OutButton = (html: PageHtml, showed: Showing): readonly Content[] => {
@@ -19,6 +20,20 @@ const OutButton = (html: PageHtml, showed: Showing): readonly Content[] => {
     return [TextButton({ html, label: "リストに戻す", onPress })];
   }
   return [TextButton({ html, label: "リストから外す", onPress })];
+};
+
+const EdgeButtons = (html: PageHtml, showed: Showing): readonly Content[] => {
+  if (!canArrange(showed)) {
+    return [];
+  }
+  return [
+    TextButton({
+      html,
+      label: "先頭へ移動",
+      onPress: PageMessage.MovedSelection({ toEnd: false }),
+    }),
+    TextButton({ html, label: "末尾へ移動", onPress: PageMessage.MovedSelection({ toEnd: true }) }),
+  ];
 };
 
 /** @stability experimental */
@@ -50,6 +65,7 @@ export const SelectionBar = (html: PageHtml, showed: Showing): readonly Content[
           tone: "strong",
           onPress: PageMessage.OpenedAdding({ videoIds: selected }),
         }),
+        ...EdgeButtons(html, showed),
         ...OutButton(html, showed),
         TextButton({
           html,

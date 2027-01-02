@@ -20,6 +20,7 @@ export const FIRST_MODEL: typeof PageModel.Type = {
   search: "",
   selected: [],
   anchor: "",
+  grabbed: "",
   dropping: "",
   adding: Option.none(),
   checks: Option.none(),

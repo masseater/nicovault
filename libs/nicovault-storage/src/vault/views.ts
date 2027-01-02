@@ -73,6 +73,11 @@ export const saveViews = Effect.fn(function* saveViews(saved: readonly View[]) {
   yield* commit(views.puts(saved));
 });
 
+export const arrangeViews = Effect.fn(function* arrangeViews(arranged: readonly View[]) {
+  const { commitUndoably, views } = yield* VaultDb;
+  return yield* commitUndoably(views.puts(arranged));
+}, inWriteLock);
+
 export const removeView = Effect.fn(function* removeView(viewId: string) {
   const { commitUndoably, overrides, views } = yield* VaultDb;
   const placed = yield* overrides.keysBy("by_viewId", viewId);

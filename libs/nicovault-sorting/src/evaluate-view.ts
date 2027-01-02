@@ -101,8 +101,32 @@ const weakest = ({ answers }: ViewEntry): number =>
 const descending = (valueOf: (entry: ViewEntry) => number): Order.Order<ViewEntry> =>
   Order.mapInput(Order.flip(Order.Number), valueOf);
 
-const orderOf: (sortKey: (typeof ViewDefinition.Type)["sortKey"]) => Order.Order<ViewEntry> =
-  Match.type<(typeof ViewDefinition.Type)["sortKey"]>().pipe(
+const bySavedAt: Order.Order<ViewEntry> = Order.mapInput(
+  Order.Number,
+  ({ video }: ViewEntry) => video.savedAt,
+);
+
+const placedBy = (arrangement: readonly string[]): Order.Order<ViewEntry> => {
+  const places = new Map(
+    pipe(
+      arrangement,
+      Arr.map((videoId, place) => [videoId, place] as const),
+    ),
+  );
+  return pipe(
+    Order.mapInput(
+      Order.Number,
+      ({ video }: ViewEntry) => places.get(video.videoId) ?? arrangement.length,
+    ),
+    Order.combine(bySavedAt),
+  );
+};
+
+const orderOf = ({
+  arrangement = [],
+  sortKey,
+}: typeof ViewDefinition.Type): Order.Order<ViewEntry> =>
+  Match.value(sortKey).pipe(
     Match.when("savedAtDesc", () => descending(({ video }) => video.savedAt)),
     Match.when("registeredAtDesc", () => descending(({ registeredAt }) => registeredAt)),
     Match.when("probabilityDesc", () => descending(weakest)),
@@ -110,6 +134,7 @@ const orderOf: (sortKey: (typeof ViewDefinition.Type)["sortKey"]) => Order.Order
     Match.when("durationAsc", () =>
       Order.mapInput(Order.Number, ({ video }: ViewEntry) => video.durationSec),
     ),
+    Match.when("arranged", () => placedBy(arrangement)),
     Match.exhaustive,
   );
 
@@ -209,7 +234,7 @@ const sortedEntries = ({
 
 export const bucketed = (source: ViewSource): Readonly<Record<Bucket, readonly ViewEntry[]>> => {
   const entries = sortedEntries(source);
-  const order = orderOf(source.view.sortKey);
+  const order = orderOf(source.view);
   const entriesIn = (wanted: Bucket): readonly ViewEntry[] =>
     pipe(
       entries,

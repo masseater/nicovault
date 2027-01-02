@@ -1,12 +1,13 @@
-import { Array as Arr, Option, pipe } from "effect";
+import { Array as Arr, String as Str, pipe } from "effect";
 
 import { storable } from "#/vault/catalog/index.ts";
-import type { Showing, View } from "#/vault/catalog/index.ts";
+import type { Showing } from "#/vault/catalog/index.ts";
 import { Icon } from "#/vault/controls/index.ts";
 import type { IconName } from "#/vault/controls/index.ts";
 import { PageMessage } from "#/vault/session/index.ts";
 import type { Content, PageHtml } from "#/vault/session/index.ts";
 
+import { listIds } from "./arranged.ts";
 import { newList } from "./new-list.ts";
 
 /** @hime5 extension.list-menu.menu-id */
@@ -18,39 +19,14 @@ const EARLIER = -1;
 /** @hime5 extension.list-menu.later */
 const LATER = 1;
 
-/** @hime5 extension.list-menu.first */
-const FIRST = 0;
-
-const numbered = (views: readonly View[]): readonly View[] =>
-  pipe(
-    views,
-    Arr.map((view, order) => ({ ...view, order: order + LATER })),
-  );
-
-const moved = (views: readonly View[], from: number, offset: number): readonly View[] => {
-  const kept = pipe(
-    views,
-    Arr.filter((_view, place) => place !== from),
-  );
-  const own = pipe(
-    views,
-    Arr.filter((_view, place) => place === from),
-  );
-  const [before, after] = pipe(kept, Arr.splitAt(from + offset));
-  return numbered([...before, ...own, ...after]);
-};
-
 const copyOf = ({ snapshot, view }: Showing): typeof PageMessage.Type => {
   const videoIds = pipe(
     snapshot.overrides,
     Arr.filter((known) => known.viewId === view.viewId && known.decision === "pin"),
     Arr.map(({ videoId }) => videoId),
   );
-  const { deterministic, name, semantic, sortKey } = storable(view);
-  return newList(
-    { snapshot },
-    { name: `${name}のコピー`, deterministic, semantic, sortKey, videoIds },
-  );
+  const { name, order: _order, updatedAt: _at, viewId: _id, ...rules } = storable(view);
+  return newList({ snapshot }, { ...rules, name: `${name}のコピー`, videoIds });
 };
 
 /** @hime5 nicovault-extension.vault.page.list.list-menu.item */
@@ -62,23 +38,26 @@ type Item = Readonly<{
 }>;
 
 const itemsFor = (showed: Showing): readonly Item[] => {
-  const { lists: views, view } = showed;
+  const { lists, view } = showed;
   const { name, viewId } = view;
-  const place = pipe(
-    views,
-    Arr.findFirstIndex((known) => known.viewId === viewId),
-    Option.getOrElse(() => FIRST),
-  );
-  const move = (offset: number): typeof PageMessage.Type =>
-    PageMessage.ReorderedViews({ views: moved(views, place, offset) });
+  const own = listIds(showed).indexOf(viewId);
+  const beside = (offset: number): string =>
+    pipe(
+      lists,
+      Arr.filter((_list, place) => place === own + offset),
+      Arr.map((list) => list.viewId),
+      Arr.join(""),
+    );
+  const move = (offset: number): Pick<Item, "message" | "isOff"> => {
+    const target = beside(offset);
+    return {
+      message: PageMessage.ArrangedLists({ viewId, target }),
+      isOff: Str.isEmpty(target),
+    };
+  };
   return [
-    { icon: "up", label: "上へ移動", message: move(EARLIER), isOff: place === FIRST },
-    {
-      icon: "down",
-      label: "下へ移動",
-      message: move(LATER),
-      isOff: place + LATER >= views.length,
-    },
+    { icon: "up", label: "上へ移動", ...move(EARLIER) },
+    { icon: "down", label: "下へ移動", ...move(LATER) },
     { icon: "copy", label: "複製", message: copyOf(showed), isOff: false },
     {
       icon: "trash",

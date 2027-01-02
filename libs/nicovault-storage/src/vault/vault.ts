@@ -46,7 +46,7 @@ export class Vault extends Context.Service<
     lists: Readonly<{
       add: (draft: Draft, videoIds: Ids) => Done<Readonly<{ view: View; undo: Undo }>>;
       edit: (view: View) => Done;
-      save: (views: readonly View[]) => Done;
+      save: (views: readonly View[]) => Done<Undo>;
       remove: (viewId: string) => Done<Undo>;
       place: (placing: Placing) => Done<Undo>;
       gather: (wanted: Wanted, videoIds: Ids) => Done;

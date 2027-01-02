@@ -3,15 +3,15 @@ import { Array as Arr, Effect, pipe } from "effect";
 import type { Binding } from "./binding.ts";
 import { gatherVideos } from "./gather-videos.ts";
 import type { Settling } from "./settling-views.ts";
-import type { Done, Vault } from "./vault.ts";
+import type { Done, Undo, Vault } from "./vault.ts";
 import { viewChoicesFor } from "./view-choices.ts";
-import { addView, placeVideos, removeView, saveViews } from "./views.ts";
+import { addView, arrangeViews, placeVideos, removeView } from "./views.ts";
 
 export const listsIn = (
   { bound, undoable, undoing }: Binding,
   { edit, forget }: Settling,
 ): Vault["Service"]["lists"] => {
-  const saved = bound(saveViews);
+  const saved = undoable(arrangeViews);
   const removed = undoable(removeView);
   const added = bound(addView);
   return {
@@ -20,7 +20,7 @@ export const listsIn = (
         Effect.map(({ changes, view }) => ({ view, undo: undoing(changes) })),
       ),
     edit: bound(edit),
-    save: (views): Done => {
+    save: (views): Done<Undo> => {
       const viewIds = pipe(
         views,
         Arr.map(({ viewId }) => viewId),

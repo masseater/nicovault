@@ -5,7 +5,7 @@ import { listIn } from "#/vault/catalog/index.ts";
 import type { Showing } from "#/vault/catalog/index.ts";
 import { Icon, IconButton } from "#/vault/controls/index.ts";
 import { Cover } from "#/vault/cover.ts";
-import { newList } from "#/vault/lists/index.ts";
+import { movableList, newList } from "#/vault/lists/index.ts";
 import { PageMessage } from "#/vault/session/index.ts";
 import type { Content, PageHtml } from "#/vault/session/index.ts";
 
@@ -28,10 +28,11 @@ const ListCard = (html: PageHtml, showed: Showing, viewId: string): Content => {
     label: `${name} を続けて再生`,
     onPress: PageMessage.PlayedView({ viewId }),
   }).class("list-card-play");
-  return html.li
+  const card = html.li
     .class("list-card")
     .key(viewId)
     .children(open, isFilled && play);
+  return movableList(card, showed, view);
 };
 
 /** @hime5 nicovault-extension.vault.page.home.list-cards.adding-card */

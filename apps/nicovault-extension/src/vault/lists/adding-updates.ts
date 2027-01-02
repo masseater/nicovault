@@ -31,9 +31,6 @@ export const addingUpdates = {
   PurgedVideos: VaultPageDef.update("PurgedVideos", (step, { videoIds }) =>
     step.evolve(NOTHING_SELECTED).run(purge(videoIds)),
   ),
-  DraggedOver: VaultPageDef.update("DraggedOver", (step, { viewId }) =>
-    step.evolve({ dropping: viewId }),
-  ),
   ClickedUndo: VaultPageDef.update("ClickedUndo", (step) =>
     step.run(ChangeVault.make({ change: { _tag: "Undo" } })),
   ),

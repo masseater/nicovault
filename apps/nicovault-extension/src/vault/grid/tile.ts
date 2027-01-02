@@ -3,7 +3,7 @@ import { Array as Arr, String as Str, pipe } from "effect";
 
 import type { Showing, ViewEntry } from "#/vault/catalog/index.ts";
 import { IconButton } from "#/vault/controls/index.ts";
-import { TakeOutButton, dragged } from "#/vault/lists/index.ts";
+import { TakeOutButton, movableVideo } from "#/vault/lists/index.ts";
 import { PageMessage } from "#/vault/session/index.ts";
 import type { Content, PageHtml } from "#/vault/session/index.ts";
 import { DAY_FORMAT, clockText, percent } from "#/vault/shown-values.ts";
@@ -136,11 +136,10 @@ export const Tile = (
   const { entry, showed } = source;
   const { video } = entry;
   const href = `https://www.nicovideo.jp/watch/${video.videoId}`;
-  return html.article
+  const tile = html.article
     .class("tile", source.isSelected && "tile-selected")
     .key(video.videoId)
     .attr("aria-label", video.title)
-    .draggable(dragged(showed.model, video.videoId), { effectAllowed: "copy" })
     .children(
       html.div
         .class("tile-picture")
@@ -152,4 +151,8 @@ export const Tile = (
       Owner(html, source),
       asksHere(showed) && Answers(html, source),
     );
+  return movableVideo(tile, showed, {
+    videoId: video.videoId,
+    isArrangeable: !source.isPending,
+  });
 };

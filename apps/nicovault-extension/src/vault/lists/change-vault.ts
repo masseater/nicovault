@@ -17,7 +17,7 @@ export const VaultChange = Schema.TaggedUnion({
     opens: Schema.Boolean,
     text: Schema.String,
   },
-  SaveViews: { views: Schema.Array(ViewDefinition) },
+  SaveViews: { views: Schema.Array(ViewDefinition), text: Schema.String },
   RemoveView: { viewId: Schema.String, text: Schema.String },
   PurgeVideos: { videoIds: Schema.Array(VideoId), text: Schema.String },
   PlaceVideos: {
@@ -87,7 +87,8 @@ const takeBack = Effect.fn(function* takeBack(undos: Undos) {
 const applied = Effect.fn(function* applied(undos: Undos, change: typeof VaultChange.Type) {
   const { lists } = yield* Vault;
   return yield* VaultChange.match(change, {
-    SaveViews: ({ views }) => lists.save(views).pipe(Effect.as(PageMessage.DidWork())),
+    SaveViews: ({ text, views }) =>
+      lists.save(views).pipe(Effect.flatMap((undo) => kept(undos, undo, text))),
     CreateView: (wanted) => createView(undos, wanted),
     RemoveView: ({ text, viewId }) =>
       lists.remove(viewId).pipe(Effect.flatMap((undo) => kept(undos, undo, text))),
